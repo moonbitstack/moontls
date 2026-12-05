@@ -30,7 +30,7 @@ pub fn wrap_premaster(
   let block = Buffer()
   block.write_byte(b'\x00')
   block.write_byte(b'\x02')
-  block.write_bytes(Bytes::from_array(filler))
+  block.write_bytesview(Bytes::from_array(filler))
   block.write_byte(b'\x00')
   block.write_bytesview(premaster)
   key.rsaep(block.to_bytes()[:])

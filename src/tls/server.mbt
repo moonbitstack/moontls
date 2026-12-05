@@ -377,7 +377,7 @@ fn Conn::answer_hello(
     @msg.encrypted_extensions(encrypted[:])[:],
   )
   self.record(ee[:])
-  flight.write_bytes(ee)
+  flight.write_bytesview(ee)
   // RFC 8446 §4.4.2: the request comes after EncryptedExtensions and before the server's own
   // Certificate, so a client answers it in the same flight.
   let asked = config.client_auth.mode is (Requested | Required)
@@ -390,7 +390,7 @@ fn Conn::answer_hello(
       config.client_auth.mode is Required,
     )
     self.record(request[:])
-    flight.write_bytes(request)
+    flight.write_bytesview(request)
   }
   // §4.4.2: a resumed handshake proves nothing with a certificate — the ticket is the
   // authentication — so these two messages are simply absent.
@@ -424,7 +424,7 @@ fn Conn::answer_hello(
       @msg.frame(Certificate, body[:])
     }
     self.record(message[:])
-    flight.write_bytes(message)
+    flight.write_bytesview(message)
     let signature = sign(
       config.key,
       scheme,
@@ -435,7 +435,7 @@ fn Conn::answer_hello(
       @msg.certificate_verify(signature[:], scheme)[:],
     )
     self.record(cv[:])
-    flight.write_bytes(cv)
+    flight.write_bytesview(cv)
   }
   let fin = @msg.frame(
     Finished,
@@ -447,7 +447,7 @@ fn Conn::answer_hello(
     )[:],
   )
   self.record(fin[:])
-  flight.write_bytes(fin)
+  flight.write_bytesview(fin)
   self.send_handshake(flight.to_bytes())
   self.open_application()
   self.writer = Some(@record.Cipher::new(self.server_app[:], suite~))

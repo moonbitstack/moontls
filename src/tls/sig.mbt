@@ -303,7 +303,7 @@ fn ecdsa_raw(sig : Bytes, size : Int32) -> Bytes? {
     return None
   }
   let out = Buffer()
-  out.write_bytes(r.to_octets(length=size))
-  out.write_bytes(s.to_octets(length=size))
+  out.write_bytesview(r.to_octets(length=size))
+  out.write_bytesview(s.to_octets(length=size))
   Some(out.to_bytes())
 }

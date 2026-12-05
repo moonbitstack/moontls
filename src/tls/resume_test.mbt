@@ -38,7 +38,7 @@ fn ticket_client(
 fn ticket_key(seed : Int32) -> Bytes {
   let out = Buffer()
   while out.length() < 32 {
-    out.write_bytes(@sha2.hash(@utf8.encode(seed.to_string())[:]))
+    out.write_bytesview(@sha2.hash(@utf8.encode(seed.to_string())[:]))
   }
   out.to_bytes()[0:32].to_owned()
 }

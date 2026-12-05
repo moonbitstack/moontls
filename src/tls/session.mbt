@@ -305,7 +305,7 @@ fn seal_ticket(
   body.write_byte(((state.age_add >> 8) & 0xff).to_byte())
   body.write_byte((state.age_add & 0xff).to_byte())
   body.write_byte((state.psk.length() & 0xff).to_byte())
-  body.write_bytes(state.psk)
+  body.write_bytesview(state.psk)
   let plain = body.to_bytes()
   let nonce = rand(12)
   let aad = b"moontls ticket"
@@ -314,8 +314,8 @@ fn seal_ticket(
     .seal(nonce=nonce[:], plain=plain[:], aad=aad[:])
   let out = Buffer()
   @wire.u16(out, index)
-  out.write_bytes(nonce)
-  out.write_bytes(cipher)
+  out.write_bytesview(nonce)
+  out.write_bytesview(cipher)
   out.to_bytes()
 }
 

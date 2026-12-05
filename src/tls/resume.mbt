@@ -143,8 +143,8 @@ fn Conn::hello_with_offers(
   }
   let hash = if self.hrr.length() > 0 {
     let joined = Buffer()
-    joined.write_bytes(self.first_hello)
-    joined.write_bytes(self.hrr)
+    joined.write_bytesview(self.first_hello)
+    joined.write_bytesview(self.hrr)
     joined.write_bytesview(probe[0:offset])
     d.hash(joined.to_bytes()[:])
   } else {
@@ -306,11 +306,11 @@ pub fn Conn::write_early(
   let mut at = 0
   while at < data.length() {
     let end = @cmp.minimum(at + @record.max_fragment, data.length())
-    self.outbox.write_bytes(w.seal(ApplicationData, data[at:end]))
+    self.outbox.write_bytesview(w.seal(ApplicationData, data[at:end]))
     at = end
   }
   let joined = Buffer()
-  joined.write_bytes(self.early_sent)
+  joined.write_bytesview(self.early_sent)
   joined.write_bytesview(data)
   self.early_sent = joined.to_bytes()
 }

@@ -145,7 +145,7 @@ fn answer_tcp(
       let text = pending.to_bytes()
       guard head_end(text) is Some((head, after)) else { break }
       pending.reset()
-      pending.write_bytes(text[head + after:])
+      pending.write_bytesview(text[head + after:])
       let mut rows = 1
       for i = 0; i < head; i = i + 1 {
         if i + 1 < head && text[i] == b'\r' && text[i + 1] == b'\n' {
@@ -162,7 +162,7 @@ fn answer_tcp(
       let text = pending.to_bytes()
       guard text.find(b"\n") is Some(end) else { break }
       pending.reset()
-      pending.write_bytes(text[end + 1:])
+      pending.write_bytesview(text[end + 1:])
       let line = text[0:end + 1].to_owned()
       if @utf8.decode_lossy(line).trim_end(chars="\r\n") == "update" {
         conn.update(request=true)
@@ -220,7 +220,7 @@ async fn serve_tcp_conn(
     }
     let plain = conn.read()
     if plain.length() > 0 {
-      pending.write_bytes(plain)
+      pending.write_bytesview(plain)
     }
     // `update-server`: this end asks for new keys first, in answer to the first request the peer
     // makes (RFC 8446 §4.6.3). A script that judges what a peer does when the KeyUpdate comes
@@ -355,7 +355,7 @@ async fn connect_tcp(
       }
       let plain = conn.read()
       if plain.length() > 0 {
-        pending.write_bytes(plain)
+        pending.write_bytesview(plain)
       }
       if sent {
         let text = pending.to_bytes()

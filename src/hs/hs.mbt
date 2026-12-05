@@ -578,7 +578,7 @@ pub fn Handshake::feed(
   octets : BytesView,
 ) -> Array[@msg.Kind] raise @alert.Alert {
   let joined = Buffer()
-  joined.write_bytes(self.buffered)
+  joined.write_bytesview(self.buffered)
   joined.write_bytesview(octets)
   let all = joined.to_bytes()
   let processed : Array[@msg.Kind] = []

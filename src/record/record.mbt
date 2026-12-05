@@ -472,8 +472,8 @@ pub fn Cipher::seal(
     .seal(nonce=self.nonce()[:], plain=plaintext[:], aad=aad[:])
   self.seq = self.seq + 1UL
   let out = Buffer()
-  out.write_bytes(aad)
-  out.write_bytes(body)
+  out.write_bytesview(aad)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 

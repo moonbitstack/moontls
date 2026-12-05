@@ -47,9 +47,9 @@ fn Conn::srp_exchange12(
   let body = match scheme {
     Some(scheme) => {
       let signed = Buffer()
-      signed.write_bytes(self.client_random)
-      signed.write_bytes(self.server_random)
-      signed.write_bytes(params)
+      signed.write_bytesview(self.client_random)
+      signed.write_bytesview(self.server_random)
+      signed.write_bytesview(params)
       let signature = sign12(config.key, scheme, signed.to_bytes())
       @msg.server_key_exchange(params[:], scheme, signature[:])
     }
@@ -96,9 +96,9 @@ fn Conn::read_srp_exchange12(
       raise @alert.fatal(IllegalParameter)
     }
     let covered = Buffer()
-    covered.write_bytes(self.client_random)
-    covered.write_bytes(self.server_random)
-    covered.write_bytes(
+    covered.write_bytesview(self.client_random)
+    covered.write_bytesview(self.server_random)
+    covered.write_bytesview(
       @msg.srp_params(prime[:], generator[:], salt[:], public[:]),
     )
     if !verified12(self.leaf12(), scheme, covered.to_bytes(), signature) {

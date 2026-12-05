@@ -18,9 +18,9 @@ fn p_hash(
   while out.length() < len {
     a = @hmac.mac(secret, a[:], hasher)
     let block = Buffer()
-    block.write_bytes(a)
+    block.write_bytesview(a)
     block.write_bytesview(start)
-    out.write_bytes(@hmac.mac(secret, block.to_bytes()[:], hasher))
+    out.write_bytesview(@hmac.mac(secret, block.to_bytes()[:], hasher))
   }
   out.to_bytes()[0:len].to_owned()
 }

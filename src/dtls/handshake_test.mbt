@@ -9,7 +9,7 @@ fn message(kind : Int32, body : Bytes) -> Bytes {
   out.write_byte(((body.length() >> 16) & 0xff).to_byte())
   out.write_byte(((body.length() >> 8) & 0xff).to_byte())
   out.write_byte((body.length() & 0xff).to_byte())
-  out.write_bytes(body)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 

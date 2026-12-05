@@ -18,14 +18,11 @@ import {
 // The three functions the page calls. `format: "esm"` is what the site loads as a module.
 
 options(
-  link: {
-    "js": {
-      "exports": [ "sample_hello", "parse_hello", "handshake" ],
-      "format": "esm",
-    },
-  },
+  link: { "js": { "format": "esm" } },
 )
 
 // The page is the only consumer, and it is a browser page.
 
 supported_targets = "js"
+
+pkgtype(kind: "foreign_library")

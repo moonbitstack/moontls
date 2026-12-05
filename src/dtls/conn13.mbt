@@ -225,7 +225,7 @@ fn Conn13::on_sealed(
 ) -> Unit raise @alert.Alert {
   match kind {
     @record.Handshake => self.feed(content)
-    @record.ApplicationData => self.plain.write_bytes(content)
+    @record.ApplicationData => self.plain.write_bytesview(content)
     @record.Alert => self.on_alert(content)
     _ => ()
   }

@@ -60,8 +60,8 @@ pub fn Digest::hash(self : Digest, message : BytesView) -> Bytes {
     Sha384 => @sha2.hash(message, kind=Sha384)
     Md5Sha1 => {
       let out = Buffer()
-      out.write_bytes(@md5.hash(message))
-      out.write_bytes(@sha1.hash(message))
+      out.write_bytesview(@md5.hash(message))
+      out.write_bytesview(@sha1.hash(message))
       out.to_bytes()
     }
   }
@@ -127,7 +127,7 @@ pub fn expand_label(
   info.write_byte(((len >> 8) & 0xff).to_byte())
   info.write_byte((len & 0xff).to_byte())
   info.write_byte(full.length().to_byte())
-  info.write_bytes(full)
+  info.write_bytesview(full)
   info.write_byte(context.length().to_byte())
   info.write_bytesview(context)
   expand(secret, info.to_bytes()[:], len~, digest~)

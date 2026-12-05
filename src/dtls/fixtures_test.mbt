@@ -11,7 +11,7 @@ fn rng(seed : Int32) -> (Int32) -> Bytes {
     let out = Buffer()
     while out.length() < n {
       counter.val = counter.val + 1
-      out.write_bytes(@sha2.hash(@utf8.encode(counter.val.to_string())[:]))
+      out.write_bytesview(@sha2.hash(@utf8.encode(counter.val.to_string())[:]))
     }
     out.to_bytes()[0:n].to_owned()
   }

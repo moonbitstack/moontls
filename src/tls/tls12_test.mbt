@@ -498,10 +498,10 @@ fn rewrite12(
         (view[2].to_int() << 8) |
         view[3].to_int()
       let (kind, body) = @msg.unframe(view[0:4 + len]).unwrap()
-      messages.write_bytes(@msg.frame(kind, change(kind, body)[:]))
+      messages.write_bytesview(@msg.frame(kind, change(kind, body)[:]))
       view = view[4 + len:]
     }
-    out.write_bytes(@record.encode(rec.kind, messages.to_bytes()[:]))
+    out.write_bytesview(@record.encode(rec.kind, messages.to_bytes()[:]))
     records = records[used:]
   }
   out.to_bytes()

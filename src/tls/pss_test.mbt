@@ -161,9 +161,9 @@ test "pss: a TLS 1.2 client refuses a PKCS#1 signature from an RSASSA-PSS key" {
         let (group, public, _, _) = @msg.read_server_key_exchange(body[:]).unwrap()
         let params = @msg.key_params(group, public[:])
         let signed = Buffer()
-        signed.write_bytes(client_random)
-        signed.write_bytes(server_random.val)
-        signed.write_bytes(params)
+        signed.write_bytesview(client_random)
+        signed.write_bytesview(server_random.val)
+        signed.write_bytesview(params)
         let sig = k
           .with_scheme(digest=Sha256, scheme=Pkcs1)
           .sign(signed.to_bytes()[:])

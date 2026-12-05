@@ -45,7 +45,7 @@ pub fn piece(fragment : Piece) -> Bytes raise @alert.Alert {
   @wire.u16(out, fragment.seq)
   @wire.u24(out, fragment.at)
   @wire.u24(out, fragment.body.length())
-  out.write_bytes(fragment.body)
+  out.write_bytesview(fragment.body)
   out.to_bytes()
 }
 

@@ -368,7 +368,7 @@ fn Conn12::on_protected(
 ) -> Unit raise @alert.Alert {
   match kind {
     @record.Handshake => self.feed(content)
-    @record.ApplicationData => self.plain.write_bytes(content)
+    @record.ApplicationData => self.plain.write_bytesview(content)
     // A renegotiation's change_cipher_spec travels under the keys it retires, so it arrives here
     // rather than on the clear path. RFC 5246 §7.1 has it protected; RFC 6347 §4.2.5 numbers it
     // with the flight that ends the handshake.
@@ -570,9 +570,9 @@ fn Conn12::frame(
     let out = Buffer()
     out.write_byte((kind.code() & 0xff).to_byte())
     @wire.u16(out, legacy_version)
-    out.write_bytes(seq_octets(0UL, self.plain_seq))
+    out.write_bytesview(seq_octets(0UL, self.plain_seq))
     @wire.u16(out, len)
-    out.write_bytes(body)
+    out.write_bytesview(body)
     self.plain_seq = self.plain_seq + 1UL
     out.to_bytes()
   } else {

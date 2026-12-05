@@ -51,7 +51,7 @@ fn seeded(seed : Int32) -> (Int32) -> Bytes {
     let out = Buffer()
     while out.length() < n {
       counter.val = counter.val + 1
-      out.write_bytes(@sha2.hash(@utf8.encode(counter.val.to_string())[:]))
+      out.write_bytesview(@sha2.hash(@utf8.encode(counter.val.to_string())[:]))
     }
     out.to_bytes()[0:n].to_owned()
   }
@@ -260,6 +260,7 @@ fn hex_prefix(bytes : BytesView) -> String {
 ///|
 /// A ClientHello of this library's own, as hex, for the page's example. A reader who pastes their
 /// own gets their own answer; this one is here so the page says something before anyone types.
+#export_name("sample_hello")
 pub fn sample_hello() -> String {
   sample_hello_inner() catch {
     _ => ""
@@ -295,6 +296,7 @@ fn sample_hello_inner() -> String raise {
 ///     suite  <code>  <name>  <empty>
 ///     ext    <code>  <name>  <what the bytes say>
 ///     error  <why>
+#export_name("parse_hello")
 pub fn parse_hello(hex : String) -> String {
   let raw = @base16.decode(hex.trim()) catch {
     _ => return "error\tthis is not hexadecimal\t\t"
@@ -372,6 +374,7 @@ pub fn parse_hello(hex : String) -> String {
 ///     step  <n>  <->  <message>  <octets>  <level>
 ///     keys  <level>  <which end now has keys>  <empty>
 ///     done  <how it ended>  <empty>  <empty>
+#export_name("handshake")
 pub fn handshake() -> String {
   handshake_inner() catch {
     _ => "error\tthe walk-through stopped on an alert\t\t"

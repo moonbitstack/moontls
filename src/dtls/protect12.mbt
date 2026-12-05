@@ -95,7 +95,7 @@ fn record_header12(
   let out = Buffer()
   out.write_byte((kind.code() & 0xff).to_byte())
   @wire.u16(out, legacy_version)
-  out.write_bytes(seq_octets(epoch, seq))
+  out.write_bytesview(seq_octets(epoch, seq))
   @wire.u16(out, len)
   out.to_bytes()
 }
@@ -119,8 +119,8 @@ pub fn Cipher12::seal(
   let head = record_header12(kind, self.epoch, self.seq, body.length())
   self.seq = self.seq + 1UL
   let out = Buffer()
-  out.write_bytes(head)
-  out.write_bytes(body)
+  out.write_bytesview(head)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 

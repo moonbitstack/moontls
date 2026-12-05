@@ -413,12 +413,12 @@ pub fn encode(exts : ArrayView[Ext]) -> Bytes {
   for e in exts {
     @wire.u16(inner, e.kind.code())
     @wire.u16(inner, e.data.length())
-    inner.write_bytes(e.data)
+    inner.write_bytesview(e.data)
   }
   let body = inner.to_bytes()
   let out = Buffer()
   @wire.u16(out, body.length())
-  out.write_bytes(body)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 
@@ -473,7 +473,7 @@ fn u16_list(values : ArrayView[Int32]) -> Bytes {
   let body = inner.to_bytes()
   let out = Buffer()
   @wire.u16(out, body.length())
-  out.write_bytes(body)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 
@@ -494,7 +494,7 @@ pub fn versions(offered : ArrayView[Int32]) -> Bytes {
   let body = inner.to_bytes()
   let out = Buffer()
   out.write_byte((body.length() & 0xff).to_byte())
-  out.write_bytes(body)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 
@@ -554,12 +554,12 @@ pub fn protocols(names : ArrayView[String]) -> Bytes {
   for name in names {
     let octets = @utf8.encode(name)
     inner.write_byte((octets.length() & 0xff).to_byte())
-    inner.write_bytes(octets)
+    inner.write_bytesview(octets)
   }
   let body = inner.to_bytes()
   let out = Buffer()
   @wire.u16(out, body.length())
-  out.write_bytes(body)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 
@@ -614,12 +614,12 @@ pub fn read_selected_share(view : BytesView) -> (Int32, Bytes)? {
 pub fn shares(entries : ArrayView[(Int32, Bytes)]) -> Bytes {
   let inner = Buffer()
   for e in entries {
-    inner.write_bytes(share(e.0, e.1[:]))
+    inner.write_bytesview(share(e.0, e.1[:]))
   }
   let body = inner.to_bytes()
   let out = Buffer()
   @wire.u16(out, body.length())
-  out.write_bytes(body)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 
@@ -700,11 +700,11 @@ pub fn server_name(host : String) -> Bytes {
   let entry = Buffer()
   entry.write_byte(b'\x00')
   @wire.u16(entry, name.length())
-  entry.write_bytes(name)
+  entry.write_bytesview(name)
   let body = entry.to_bytes()
   let out = Buffer()
   @wire.u16(out, body.length())
-  out.write_bytes(body)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 
@@ -791,12 +791,12 @@ pub fn authorities(names : ArrayView[Bytes]) -> Bytes {
   let inner = Buffer()
   for name in names {
     @wire.u16(inner, name.length())
-    inner.write_bytes(name)
+    inner.write_bytesview(name)
   }
   let body = inner.to_bytes()
   let out = Buffer()
   @wire.u16(out, body.length())
-  out.write_bytes(body)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 
@@ -910,7 +910,7 @@ pub fn pre_shared_key(
   let list = Buffer()
   for one in identities {
     @wire.u16(list, one.identity.length())
-    list.write_bytes(one.identity)
+    list.write_bytesview(one.identity)
     let age = one.age
     list.write_byte(((age >> 24) & 0xff).to_byte())
     list.write_byte(((age >> 16) & 0xff).to_byte())
@@ -920,15 +920,15 @@ pub fn pre_shared_key(
   let offered = list.to_bytes()
   let out = Buffer()
   @wire.u16(out, offered.length())
-  out.write_bytes(offered)
+  out.write_bytesview(offered)
   let tail = Buffer()
   for binder in binders {
     tail.write_byte((binder.length() & 0xff).to_byte())
-    tail.write_bytes(binder)
+    tail.write_bytesview(binder)
   }
   let body = tail.to_bytes()
   @wire.u16(out, body.length())
-  out.write_bytes(body)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 

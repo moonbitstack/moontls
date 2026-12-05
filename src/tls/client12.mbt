@@ -199,9 +199,9 @@ fn Conn::on_client12(
         raise @alert.fatal(IllegalParameter)
       }
       let signed = Buffer()
-      signed.write_bytes(self.client_random)
-      signed.write_bytes(self.server_random)
-      signed.write_bytes(params)
+      signed.write_bytesview(self.client_random)
+      signed.write_bytesview(self.server_random)
+      signed.write_bytesview(params)
       if !verified12(self.leaf12(), scheme, signed.to_bytes(), signature) {
         raise @alert.fatal(DecryptError)
       }
@@ -427,7 +427,7 @@ fn Conn::exchange12(
       guard key is Rsa(key) else { raise @alert.fatal(UnsupportedCertificate) }
       let premaster = Buffer()
       @wire.u16(premaster, self.client_version)
-      premaster.write_bytes((self.rand)(46))
+      premaster.write_bytesview((self.rand)(46))
       let secret = premaster.to_bytes()
       let wrapped = @keys.wrap_premaster(key, secret[:], rand=self.rand) catch {
         _ => raise @alert.fatal(UnsupportedCertificate)

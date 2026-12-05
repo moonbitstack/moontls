@@ -25,7 +25,7 @@ pub fn ack(numbers : ArrayView[Number]) -> Bytes raise @alert.Alert {
   }
   let out = Buffer()
   @wire.u16(out, inner.length())
-  out.write_bytes(inner)
+  out.write_bytesview(inner)
   out.to_bytes()
 }
 

@@ -383,8 +383,8 @@ test "the server's own flight folds into the transcript in order" {
   })
   hs.sent(sh[:])
   let both = Buffer()
-  both.write_bytes(ch)
-  both.write_bytes(sh)
+  both.write_bytesview(ch)
+  both.write_bytesview(sh)
   assert_eq(hs.transcript(), @keys.digest.hash(both.to_bytes()[:]))
   hs.sent_flight()
   assert_eq(hs.state(), @hs.Server::WaitFinished)
@@ -401,7 +401,7 @@ test "two messages in one feed are both processed, in order" {
   hs.sent_flight()
   // The client's Finished arrives glued to nothing else it may send.
   let joined = Buffer()
-  joined.write_bytes(@msg.frame(Finished, b"verify"[:]))
+  joined.write_bytesview(@msg.frame(Finished, b"verify"[:]))
   assert_eq(hs.feed(joined.to_bytes()[:]), [@msg.Kind::Finished])
   assert_eq(hs.state(), @hs.Server::Connected)
 }

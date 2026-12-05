@@ -196,7 +196,7 @@ fn header(shape : Shell, number : Number, len : Int32) -> Bytes {
   }
   let out = Buffer()
   out.write_byte(first.to_byte())
-  out.write_bytes(shape.cid)
+  out.write_bytesview(shape.cid)
   if shape.wide {
     out.write_byte(((number.seq >> 8) & 0xffUL).to_byte())
   }
@@ -448,7 +448,7 @@ pub fn Cipher::seal(
     }
     out.write_byte(byte)
   }
-  out.write_bytes(body)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 

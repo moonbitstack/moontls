@@ -374,7 +374,8 @@ fn Conn::on_client(
         self.record(end[:])
         match (self.pipe, self.early_writer) {
           (Some(_), _) => self.send_handshake(end)
-          (None, Some(w)) => self.outbox.write_bytes(w.seal(Handshake, end[:]))
+          (None, Some(w)) =>
+            self.outbox.write_bytesview(w.seal(Handshake, end[:]))
           (None, None) => raise @alert.fatal(InternalError)
         }
       }
@@ -409,7 +410,7 @@ fn Conn::on_client(
             at + @record.max_fragment,
             self.early_sent.length(),
           )
-          self.outbox.write_bytes(
+          self.outbox.write_bytesview(
             w.seal(ApplicationData, self.early_sent[at:end]),
           )
           at = end

@@ -101,7 +101,7 @@ test "a CBC ciphertext too short to hold its IV and MAC is a bad_record_mac" {
     out.write_byte(b'\x03')
     out.write_byte((size >> 8).to_byte())
     out.write_byte((size & 0xff).to_byte())
-    out.write_bytes(Bytes::make(size, b'\x00'))
+    out.write_bytesview(Bytes::make(size, b'\x00'))
     let open = cipher12(suite, etm=false)
     assert_eq(
       refused(() => open.open(out.to_bytes()[:]) |> ignore),

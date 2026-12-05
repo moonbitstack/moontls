@@ -169,7 +169,7 @@ fn answer_udp(
       let text = pending.to_bytes()
       guard text.find(b"\r\n\r\n") is Some(head) else { break }
       pending.reset()
-      pending.write_bytes(text[head + 4:])
+      pending.write_bytesview(text[head + 4:])
       let mut rows = 1
       for i = 0; i < head; i = i + 1 {
         if i + 1 < head && text[i] == b'\r' && text[i + 1] == b'\n' {
@@ -186,7 +186,7 @@ fn answer_udp(
       let text = pending.to_bytes()
       guard text.find(b"\n") is Some(end) else { break }
       pending.reset()
-      pending.write_bytes(text[end + 1:])
+      pending.write_bytesview(text[end + 1:])
       conn.write(text[0:end + 1].to_owned()[:])
     }
   }
@@ -290,7 +290,7 @@ pub async fn serve_udp(
     }
     let plain = peer.conn.read()
     if plain.length() > 0 {
-      peer.pending.write_bytes(plain)
+      peer.pending.write_bytesview(plain)
       let answered = try {
         answer_udp(peer.conn, peer.pending, opts)
         true
@@ -373,7 +373,7 @@ pub async fn connect_udp(
     flush_client(conn, sock)
     let plain = conn.read()
     if plain.length() > 0 {
-      pending.write_bytes(plain)
+      pending.write_bytesview(plain)
     }
     if sent {
       let text = pending.to_bytes()

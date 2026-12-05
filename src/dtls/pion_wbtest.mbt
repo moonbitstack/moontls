@@ -138,11 +138,11 @@ test "pion/dtls: the AES-128-GCM record" {
   assert_eq(masked, 0xabc7)
   // The record as it goes on the wire, sequence number masked.
   let wire = Buffer()
-  wire.write_bytes(b"\x3f\xca\xfe\xba\xbe")
+  wire.write_bytesview(b"\x3f\xca\xfe\xba\xbe")
   wire.write_byte((masked >> 8).to_byte())
   wire.write_byte((masked & 0xff).to_byte())
-  wire.write_bytes(b"\x00\x2a")
-  wire.write_bytes(cipher)
+  wire.write_bytesview(b"\x00\x2a")
+  wire.write_bytesview(cipher)
   assert_eq(
     wire.to_bytes(),
     b"\x3f\xca\xfe\xba\xbe\xab\xc7\x00\x2a\x82\xba\xcf\xce\xae\x10\x35\x32\x93\x72\xdb\xcb\xdc\xe0\x24\x0f\xaf\x43\x4e\x68\x07\x7f\xb4\xdf\x25\xed\xc7\x1d\xdd\x89\xdb\x18\xb5\x10\xcc\xd2\x51\x8b\x77\x49\x9d\x7e",
@@ -263,7 +263,7 @@ test "pion/dtls: every shape of the unified header" {
           first = first | 0x04
         }
         out.write_byte(first.to_byte())
-        out.write_bytes(cid)
+        out.write_bytesview(cid)
         if wide {
           out.write_byte(b'\xaa')
           out.write_byte(b'\xbb')

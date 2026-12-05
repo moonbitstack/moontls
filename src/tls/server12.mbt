@@ -286,7 +286,7 @@ fn Conn::client_hello12(
   })
   self.record_sent(sh[:])
   let flight = Buffer()
-  flight.write_bytes(sh)
+  flight.write_bytesview(sh)
   // A suite whose key authenticates the exchange has no certificate to show (RFC 4279 §2).
   let shown = !(suite.auth is Shared)
   if shown {
@@ -295,7 +295,7 @@ fn Conn::client_hello12(
       @msg.certificate12(config.chain[:])[:],
     )
     self.record_sent(certificate[:])
-    flight.write_bytes(certificate)
+    flight.write_bytesview(certificate)
   }
   // RFC 6066 §8: a server that staples says so in its ServerHello and then sends the status right
   // after the certificate.
@@ -307,7 +307,7 @@ fn Conn::client_hello12(
           @msg.certificate_status12(response[:])[:],
         )
         self.record_sent(status[:])
-        flight.write_bytes(status)
+        flight.write_bytesview(status)
       }
       None => ()
     }
@@ -321,7 +321,7 @@ fn Conn::client_hello12(
   }
   if exchange is Some(message) {
     self.record_sent(message[:])
-    flight.write_bytes(message)
+    flight.write_bytesview(message)
   }
   // RFC 5246 §7.4.4: a request for the client's certificate comes before the ServerHelloDone, so
   // the answer arrives in the client's flight. A server that showed none cannot ask (§7.4.4).
@@ -334,11 +334,11 @@ fn Conn::client_hello12(
       config.client_auth.mode is Required,
     )
     self.record_sent(request[:])
-    flight.write_bytes(request)
+    flight.write_bytesview(request)
   }
   let done = @msg.frame(ServerHelloDone, b""[:])
   self.record_sent(done[:])
-  flight.write_bytes(done)
+  flight.write_bytesview(done)
   self.send_handshake(flight.to_bytes())
   self.phase = Legacy(ClientKey)
 }
@@ -353,9 +353,9 @@ fn Conn::server_exchange12(
 ) -> Bytes raise @alert.Alert {
   let params = self.offer12(group)
   let signed = Buffer()
-  signed.write_bytes(self.client_random)
-  signed.write_bytes(self.server_random)
-  signed.write_bytes(params)
+  signed.write_bytesview(self.client_random)
+  signed.write_bytesview(self.server_random)
+  signed.write_bytesview(params)
   let signature = sign12(config.key, scheme, signed.to_bytes())
   @msg.frame(
     ServerKeyExchange,

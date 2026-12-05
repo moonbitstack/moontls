@@ -559,7 +559,7 @@ pub fn Conn::write(self : Conn, data : BytesView) -> Unit raise @alert.Alert {
   let mut at = 0
   while at < data.length() {
     let end = @cmp.minimum(at + room, data.length())
-    self.outbox.write_bytes(w.seal(ApplicationData, data[at:end]))
+    self.outbox.write_bytesview(w.seal(ApplicationData, data[at:end]))
     at = end
   }
 }
@@ -668,9 +668,9 @@ fn Conn::send_alert(self : Conn, alert : @alert.Alert) -> Unit {
   }
   match self.writer {
     Some(w) =>
-      self.outbox.write_bytes(w.seal(Alert, body[:]) catch { _ => return })
+      self.outbox.write_bytesview(w.seal(Alert, body[:]) catch { _ => return })
     None =>
-      self.outbox.write_bytes(
+      self.outbox.write_bytesview(
         @record.encode(Alert, body[:], version=self.wire) catch {
           _ => return
         },
@@ -705,13 +705,13 @@ fn Conn::send_change_cipher_spec(self : Conn) -> Unit {
   }
   match (legacy, self.writer) {
     (true, Some(w)) =>
-      self.outbox.write_bytes(
+      self.outbox.write_bytesview(
         w.seal(ChangeCipherSpec, b"\x01"[:]) catch {
           _ => return
         },
       )
     _ =>
-      self.outbox.write_bytes(
+      self.outbox.write_bytesview(
         @record.encode(ChangeCipherSpec, b"\x01"[:], version=self.wire) catch {
           _ => return
         },
@@ -737,9 +737,9 @@ fn Conn::send_handshake(self : Conn, data : Bytes) -> Unit raise @alert.Alert {
     let end = @cmp.minimum(at + @record.max_fragment, data.length())
     let part = data[at:end]
     match self.writer {
-      Some(w) => self.outbox.write_bytes(w.seal(Handshake, part))
+      Some(w) => self.outbox.write_bytesview(w.seal(Handshake, part))
       None =>
-        self.outbox.write_bytes(
+        self.outbox.write_bytesview(
           @record.encode(Handshake, part, version=self.wire),
         )
     }
@@ -888,7 +888,7 @@ fn Conn::pump(self : Conn) -> Unit raise @alert.Alert {
               raise @alert.fatal(UnexpectedMessage)
             }
             self.early_left = self.early_left - content.length()
-            self.plain.write_bytes(content)
+            self.plain.write_bytesview(content)
           }
           Handshake if content ==
             @msg.frame(EndOfEarlyData, @msg.end_of_early_data()) =>
@@ -1069,7 +1069,7 @@ fn Conn::dispatch(
         self.messages.length() == 0 else {
         raise @alert.fatal(UnexpectedMessage)
       }
-      self.plain.write_bytes(content)
+      self.plain.write_bytesview(content)
     }
     _ => raise @alert.fatal(UnexpectedMessage)
   }

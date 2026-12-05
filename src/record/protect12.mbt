@@ -120,7 +120,7 @@ fn seq_octets(seq : UInt64) -> Bytes {
 /// number, the type, the version and a length.
 fn aad12(seq : UInt64, kind : Kind, size : Int32, version : Int32) -> Bytes {
   let out = Buffer()
-  out.write_bytes(seq_octets(seq))
+  out.write_bytesview(seq_octets(seq))
   out.write_byte((kind.code() & 0xff).to_byte())
   @wire.u16(out, version)
   @wire.u16(out, size)
@@ -140,7 +140,7 @@ fn Cipher::nonce12(self : Cipher, explicit : BytesView) -> Bytes {
       // that carries it in its header — DTLS 1.2 — hands the same value to the nonce.
       let tail = if self.explicit { explicit } else { seq_octets(self.seq) }
       let out = Buffer()
-      out.write_bytes(self.traffic.iv)
+      out.write_bytesview(self.traffic.iv)
       out.write_bytesview(tail)
       out.to_bytes()
     }
@@ -168,8 +168,8 @@ fn Cipher::seal_aead(
     aad=aad[:],
   )
   let out = Buffer()
-  out.write_bytes(explicit)
-  out.write_bytes(body)
+  out.write_bytesview(explicit)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 
@@ -228,39 +228,41 @@ fn Cipher::seal_cbc(
   let iv = if self.implicit { self.chain } else { rand(block) }
   let out = Buffer()
   if !self.implicit {
-    out.write_bytes(iv)
+    out.write_bytesview(iv)
   }
   if etm {
     let plain = Buffer()
     plain.write_bytesview(content)
-    plain.write_bytes(padding(content.length(), block))
+    plain.write_bytesview(padding(content.length(), block))
     let body = cbc(cipher, self.traffic.key, iv[:]).encrypt(plain.to_bytes()[:])
-    out.write_bytes(body)
+    out.write_bytesview(body)
     let signed = Buffer()
     let covered = if self.implicit {
       body.length()
     } else {
       iv.length() + body.length()
     }
-    signed.write_bytes(aad12(self.seq, kind, covered, self.wire))
+    signed.write_bytesview(aad12(self.seq, kind, covered, self.wire))
     if !self.implicit {
-      signed.write_bytes(iv)
+      signed.write_bytesview(iv)
     }
-    signed.write_bytes(body)
-    out.write_bytes(@hmac.mac(mac_key[:], signed.to_bytes()[:], mac.hasher()))
+    signed.write_bytesview(body)
+    out.write_bytesview(
+      @hmac.mac(mac_key[:], signed.to_bytes()[:], mac.hasher()),
+    )
     self.chained(body, block)
     return out.to_bytes()
   }
   let signed = Buffer()
-  signed.write_bytes(aad12(self.seq, kind, content.length(), self.wire))
+  signed.write_bytesview(aad12(self.seq, kind, content.length(), self.wire))
   signed.write_bytesview(content)
   let tag = @hmac.mac(mac_key[:], signed.to_bytes()[:], mac.hasher())
   let plain = Buffer()
   plain.write_bytesview(content)
-  plain.write_bytes(tag)
-  plain.write_bytes(padding(content.length() + tag.length(), block))
+  plain.write_bytesview(tag)
+  plain.write_bytesview(padding(content.length() + tag.length(), block))
   let body = cbc(cipher, self.traffic.key, iv[:]).encrypt(plain.to_bytes()[:])
-  out.write_bytes(body)
+  out.write_bytesview(body)
   self.chained(body, block)
   out.to_bytes()
 }
@@ -327,7 +329,7 @@ fn Cipher::open_cbc(
   let bad = ((body - size - last - 1) >> 31) | ((0 - wrong) >> 31)
   let content = body - size - ((last + 1) & bad.lnot())
   let signed = Buffer()
-  signed.write_bytes(aad12(self.seq, kind, content, self.wire))
+  signed.write_bytesview(aad12(self.seq, kind, content, self.wire))
   signed.write_bytesview(plain[0:content])
   let tag = @hmac.mac(mac_key[:], signed.to_bytes()[:], mac.hasher())
   // HMAC's outer pass is fixed, so the inner one is what differs with the padding.
@@ -360,7 +362,7 @@ fn Cipher::open_etm(
     raise @alert.fatal(BadRecordMac)
   }
   let signed = Buffer()
-  signed.write_bytes(aad12(self.seq, kind, covered, self.wire))
+  signed.write_bytesview(aad12(self.seq, kind, covered, self.wire))
   signed.write_bytesview(fragment[0:covered])
   let tag = @hmac.mac(mac_key[:], signed.to_bytes()[:], mac.hasher())
   if !@spec.eq(tag[:], fragment[covered:]) {
@@ -394,7 +396,7 @@ fn Cipher::seal12(
   out.write_byte((kind.code() & 0xff).to_byte())
   @wire.u16(out, self.wire)
   @wire.u16(out, body.length())
-  out.write_bytes(body)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 

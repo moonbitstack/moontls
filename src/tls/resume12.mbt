@@ -149,7 +149,7 @@ fn Conn::resume_server12(
   // The key block puts the client's keys first, so a server reads its own second.
   let (theirs, mine) = self.ciphers12()
   let flight = Buffer()
-  flight.write_bytes(sh)
+  flight.write_bytesview(sh)
   self.send_handshake(flight.to_bytes())
   self.send_change_cipher_spec()
   self.writer = Some(mine)

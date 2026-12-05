@@ -92,16 +92,16 @@ pub fn seal13(
   group : Int32?,
 ) -> Bytes {
   let tail = Buffer()
-  tail.write_bytes(history)
+  tail.write_bytesview(history)
   @wire.u16(tail, group.unwrap_or(0))
   let tail = tail.to_bytes()
   let body = Buffer()
-  body.write_bytes(address)
-  body.write_bytes(tail)
+  body.write_bytesview(address)
+  body.write_bytesview(tail)
   let mac = @hmac.mac(key, body.to_bytes()[:], fn() { @sha2.Hasher::new() })
   let out = Buffer()
-  out.write_bytes(mac[0:mac_size])
-  out.write_bytes(tail)
+  out.write_bytesview(mac[0:mac_size])
+  out.write_bytesview(tail)
   out.to_bytes()
 }
 
@@ -117,7 +117,7 @@ pub fn open13(
     return None
   }
   let body = Buffer()
-  body.write_bytes(address)
+  body.write_bytesview(address)
   body.write_bytesview(cookie[mac_size:])
   let want = @hmac.mac(key, body.to_bytes()[:], fn() { @sha2.Hasher::new() })
   let mut diff = 0

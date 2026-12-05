@@ -155,20 +155,20 @@ pub extend Hello with Debug::{to_repr}
 pub fn hello(ch : Hello, cookie~ : Bool = false) -> Bytes {
   let body = Buffer()
   @wire.u16(body, ch.version)
-  body.write_bytes(ch.random)
+  body.write_bytesview(ch.random)
   body.write_byte(ch.session_id.length().to_byte())
-  body.write_bytes(ch.session_id)
+  body.write_bytesview(ch.session_id)
   if cookie {
     body.write_byte(ch.cookie.length().to_byte())
-    body.write_bytes(ch.cookie)
+    body.write_bytesview(ch.cookie)
   }
   @wire.u16(body, ch.suites.length() * 2)
   for suite in ch.suites {
     @wire.u16(body, suite)
   }
   body.write_byte(ch.compression.length().to_byte())
-  body.write_bytes(ch.compression)
-  body.write_bytes(@ext.encode(ch.extensions[:]))
+  body.write_bytesview(ch.compression)
+  body.write_bytesview(@ext.encode(ch.extensions[:]))
   frame(ClientHello, body.to_bytes()[:])
 }
 
@@ -262,12 +262,12 @@ pub extend Server with Debug::{to_repr}
 pub fn server_hello(sh : Server) -> Bytes {
   let body = Buffer()
   @wire.u16(body, sh.version)
-  body.write_bytes(sh.random)
+  body.write_bytesview(sh.random)
   body.write_byte(sh.session_id.length().to_byte())
-  body.write_bytes(sh.session_id)
+  body.write_bytesview(sh.session_id)
   @wire.u16(body, sh.suite)
   body.write_byte(sh.compression.to_byte())
-  body.write_bytes(@ext.encode(sh.extensions[:]))
+  body.write_bytesview(@ext.encode(sh.extensions[:]))
   frame(ServerHello, body.to_bytes()[:])
 }
 
@@ -319,7 +319,7 @@ pub fn certificate(
   let list = Buffer()
   for cert in certs {
     @wire.u24(list, cert.length())
-    list.write_bytes(cert)
+    list.write_bytesview(cert)
     @wire.u16(list, 0)
   }
   let body = list.to_bytes()
@@ -327,7 +327,7 @@ pub fn certificate(
   out.write_byte((context.length() & 0xff).to_byte())
   out.write_bytesview(context)
   @wire.u24(out, body.length())
-  out.write_bytes(body)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 
@@ -366,8 +366,8 @@ pub let client_context : String = "TLS 1.3, client CertificateVerify"
 /// for another.
 pub fn signed(context : String, transcript : BytesView) -> Bytes {
   let out = Buffer()
-  out.write_bytes(Bytes::make(64, b'\x20'))
-  out.write_bytes(@utf8.encode(context))
+  out.write_bytesview(Bytes::make(64, b'\x20'))
+  out.write_bytesview(@utf8.encode(context))
   out.write_byte(0)
   out.write_bytesview(transcript)
   out.to_bytes()
@@ -421,7 +421,7 @@ pub fn certificate_request(
   let out = Buffer()
   out.write_byte((context.length() & 0xff).to_byte())
   out.write_bytesview(context)
-  out.write_bytes(@ext.encode(exts))
+  out.write_bytesview(@ext.encode(exts))
   out.to_bytes()
 }
 
@@ -444,11 +444,11 @@ pub fn certificate12(certs : ArrayView[Bytes]) -> Bytes {
   let list = Buffer()
   for cert in certs {
     @wire.u24(list, cert.length())
-    list.write_bytes(cert)
+    list.write_bytesview(cert)
   }
   let out = Buffer()
   @wire.u24(out, list.length())
-  out.write_bytes(list.to_bytes())
+  out.write_bytesview(list.to_bytes())
   out.to_bytes()
 }
 
@@ -723,18 +723,18 @@ pub fn certificate_request12(
       }
       let body = inner.to_bytes()
       @wire.u16(out, body.length())
-      out.write_bytes(body)
+      out.write_bytesview(body)
     }
     None => ()
   }
   let anchors = Buffer()
   for name in names {
     @wire.u16(anchors, name.length())
-    anchors.write_bytes(name)
+    anchors.write_bytesview(name)
   }
   let body = anchors.to_bytes()
   @wire.u16(out, body.length())
-  out.write_bytes(body)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 
@@ -798,10 +798,10 @@ pub fn new_session_ticket(t : Ticket) -> Bytes {
   out.write_byte(((t.age_add >> 8) & 0xff).to_byte())
   out.write_byte((t.age_add & 0xff).to_byte())
   out.write_byte((t.nonce.length() & 0xff).to_byte())
-  out.write_bytes(t.nonce)
+  out.write_bytesview(t.nonce)
   @wire.u16(out, t.ticket.length())
-  out.write_bytes(t.ticket)
-  out.write_bytes(@ext.encode(t.extensions[:]))
+  out.write_bytesview(t.ticket)
+  out.write_bytesview(@ext.encode(t.extensions[:]))
   frame(NewSessionTicket, out.to_bytes()[:])
 }
 
@@ -887,12 +887,12 @@ pub fn certificate_status(
   let list = Buffer()
   for i, cert in certs {
     @wire.u24(list, cert.length())
-    list.write_bytes(cert)
+    list.write_bytesview(cert)
     if i == 0 {
       let exts : Array[@ext.Ext] = [
         { kind: StatusRequest, data: @ext.certificate_status(status), },
       ]
-      list.write_bytes(@ext.encode(exts[:]))
+      list.write_bytesview(@ext.encode(exts[:]))
     } else {
       @wire.u16(list, 0)
     }
@@ -901,7 +901,7 @@ pub fn certificate_status(
   let out = Buffer()
   out.write_byte(0)
   @wire.u24(out, body.length())
-  out.write_bytes(body)
+  out.write_bytesview(body)
   out.to_bytes()
 }
 
