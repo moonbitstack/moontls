@@ -206,11 +206,11 @@ pub(all) struct Number {
 }
 pub fn Number::compare(Self, Self) -> Int32
 pub fn Number::equal(Self, Self) -> Bool
+pub fn Number::ge(Self, Self) -> Bool
+pub fn Number::gt(Self, Self) -> Bool
+pub fn Number::le(Self, Self) -> Bool
+pub fn Number::lt(Self, Self) -> Bool
 pub fn Number::not_equal(Self, Self) -> Bool
-pub fn Number::op_ge(Self, Self) -> Bool
-pub fn Number::op_gt(Self, Self) -> Bool
-pub fn Number::op_le(Self, Self) -> Bool
-pub fn Number::op_lt(Self, Self) -> Bool
 pub fn Number::to_repr(Self) -> @debug.Repr
 
 type Partial

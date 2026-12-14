@@ -1,6 +1,6 @@
 name = "moonbitstack/moontls"
 
-version = "0.10.5"
+version = "0.10.6"
 
 readme = "README.md"
 

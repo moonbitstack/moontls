@@ -18,7 +18,7 @@ pub(all) struct Number {
 pub extend Number with Eq::{equal, not_equal}
 
 ///|
-pub extend Number with Compare::{compare, op_lt, op_le, op_ge, op_gt}
+pub extend Number with Compare::{compare, lt, le, ge, gt}
 
 ///|
 pub extend Number with Debug::{to_repr}
