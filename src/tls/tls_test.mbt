@@ -455,3 +455,17 @@ test "tls: a plaintext record past 2^14 is a record_overflow" {
   }
   assert_true(e is @alert.Alert(kind=RecordOverflow, ..))
 }
+
+///|
+test "tls: IPv4 and bracketed IPv6 literals omit ClientHello SNI server_name" {
+  for host in ["127.0.0.1", "[::1]"] {
+    let s = server_with(p256_leaf, p256())
+    let c = client_with(host~)
+    s.receive(c.take()[:])
+    assert_eq(s.server_name(), None)
+  }
+  let s = server_with(p256_leaf, p256())
+  let c = client_with(host="a.example")
+  s.receive(c.take()[:])
+  assert_eq(s.server_name(), Some("a.example"))
+}

@@ -262,7 +262,23 @@ fn suite_codes(config : Client, versions : Array[Version]) -> Array[Int32] {
 ///|
 /// Whether `host` is an IP literal, which RFC 6066 §3 keeps out of server_name.
 fn is_address(host : String) -> Bool {
-  host.contains(":") || host.iter().all(c => c == '.' || (c >= '0' && c <= '9'))
+  if host.is_empty() {
+    return true
+  }
+  let stripped = if host.has_prefix("[") {
+    if !host.has_suffix("]") || host.length() < 2 {
+      return false
+    }
+    host[1:host.length() - 1]
+  } else {
+    host[:]
+  }
+  try {
+    let _ = @moonip.Addr::parse(stripped)
+    true
+  } catch {
+    _ => false
+  }
 }
 
 ///|

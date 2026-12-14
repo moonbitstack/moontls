@@ -56,6 +56,7 @@ import {
   "moonbitstack/mooncrypt@0.5.3",
   "moonbitstack/mooncred@0.8.2",
   "moonbitstack/moonbase@0.5.2",
+  "moonbitstack/moonip@0.2.2",
   "moonbitstack/moonvar@0.3.2",
   "moonbitstack/moonzip@0.4.2",
 }
