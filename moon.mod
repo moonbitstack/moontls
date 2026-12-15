@@ -1,6 +1,6 @@
 name = "moonbitstack/moontls"
 
-version = "0.10.6"
+version = "0.10.7"
 
 readme = "README.md"
 
@@ -54,11 +54,11 @@ description = "TLS 1.3 and DTLS 1.3 for MoonBit."
 
 import {
   "moonbitstack/mooncrypt@0.5.3",
-  "moonbitstack/mooncred@0.8.2",
-  "moonbitstack/moonbase@0.5.2",
+  "moonbitstack/mooncred@0.9.1",
+  "moonbitstack/moonbase@0.5.3",
   "moonbitstack/moonip@0.2.2",
-  "moonbitstack/moonvar@0.3.2",
-  "moonbitstack/moonzip@0.4.2",
+  "moonbitstack/moonvar@0.3.4",
+  "moonbitstack/moonzip@0.5.1",
 }
 
 source = "src"
