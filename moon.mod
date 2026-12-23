@@ -1,6 +1,6 @@
 name = "moonbitstack/moontls"
 
-version = "0.10.9"
+version = "0.11.0"
 
 readme = "README.md"
 
@@ -47,7 +47,9 @@ keywords = [
   "rfc9147",
   "rfc6347",
   "encryption",
-  "moonbit",
+  "rustls",
+  "boringssl",
+  "wolfssl",
 ]
 
 description = "TLS 1.3 and DTLS 1.3 for MoonBit."
