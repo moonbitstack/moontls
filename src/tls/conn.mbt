@@ -648,6 +648,60 @@ pub fn Conn::refused(self : Conn) -> @x509.Refused? {
 }
 
 ///|
+/// Export keying material derived from the active TLS session (RFC 8446 §7.5 for TLS 1.3;
+/// RFC 5705 §4 for TLS 1.2 and earlier).
+///
+/// Raises `InternalError` before the handshake establishes export secrets and `IllegalParameter`
+/// if `len` is negative or `context` exceeds 65535 bytes on TLS 1.2.
+pub fn Conn::exporter(
+  self : Conn,
+  label : BytesView,
+  context? : BytesView,
+  len~ : Int32,
+) -> Bytes raise @alert.Alert {
+  guard len >= 0 else { raise @alert.fatal(IllegalParameter) }
+  match self.version {
+    Some(Tls13) => {
+      guard self.exporter.length() > 0 else {
+        raise @alert.fatal(InternalError)
+      }
+      @keys.exporter(
+        self.exporter[:],
+        label,
+        context.unwrap_or(b""[:]),
+        len~,
+        digest=self.digest(),
+        prefix=self.prefix(),
+      )
+    }
+    Some(Tls12 | Tls11 | Tls10) => {
+      guard self.master.length() > 0 else { raise @alert.fatal(InternalError) }
+      let seed = Buffer()
+      seed.write_bytesview(self.client_random[:])
+      seed.write_bytesview(self.server_random[:])
+      match context {
+        Some(ctx) => {
+          guard ctx.length() <= 65535 else {
+            raise @alert.fatal(IllegalParameter)
+          }
+          @wire.u16(seed, ctx.length())
+          seed.write_bytesview(ctx)
+        }
+        None => ()
+      }
+      @keys.prf(
+        self.master[:],
+        label,
+        seed.to_bytes()[:],
+        len~,
+        digest=self.digest(),
+      )
+    }
+    None => raise @alert.fatal(InternalError)
+  }
+}
+
+///|
 fn Conn::fail(self : Conn, kind : @alert.Kind) -> Unit {
   if self.phase is Closed {
     return

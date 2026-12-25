@@ -112,6 +112,7 @@ pub fn Conn::client(Client, String, rand~ : (Int32) -> Bytes, now~ : Int64) -> S
 pub fn Conn::close(Self) -> Unit
 pub fn Conn::crypto(Self, Level, BytesView) -> Unit raise @alert.Alert
 pub fn Conn::early_accepted(Self) -> Bool
+pub fn Conn::exporter(Self, BytesView, context? : BytesView, len~ : Int32) -> Bytes raise @alert.Alert
 pub fn Conn::group(Self) -> Int32?
 pub fn Conn::is_closed(Self) -> Bool
 pub fn Conn::is_connected(Self) -> Bool
