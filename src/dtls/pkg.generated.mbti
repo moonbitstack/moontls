@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moontls/dtls"
 
 import {
@@ -106,9 +106,7 @@ pub fn Cipher12::new(@record.Suite12, BytesView, BytesView, mac_key? : BytesView
 pub fn Cipher12::open(Self, BytesView) -> (@record.Kind, Bytes, Number, Int32) raise @alert.Alert
 pub fn Cipher12::seal(Self, @record.Kind, BytesView) -> Bytes raise @alert.Alert
 
-pub struct Conn12 {
-  // private fields
-}
+type Conn12
 pub fn Conn12::alpn(Self) -> String?
 pub fn Conn12::client(@tls.Client, String, rand~ : (Int32) -> Bytes, now~ : Int64, wall~ : Int64) -> Self raise @alert.Alert
 pub fn Conn12::close(Self, now~ : Int64) -> Unit
@@ -131,9 +129,7 @@ pub fn Conn12::tick(Self, now~ : Int64) -> Unit raise @alert.Alert
 pub fn Conn12::version(Self) -> @tls.Version?
 pub fn Conn12::write(Self, BytesView, now~ : Int64) -> Unit raise @alert.Alert
 
-pub struct Conn13 {
-  // private fields
-}
+type Conn13
 pub fn Conn13::alpn(Self) -> String?
 pub fn Conn13::client(@tls.Client, String, rand~ : (Int32) -> Bytes, now~ : Int64, wall~ : Int64) -> Self raise @alert.Alert
 pub fn Conn13::close(Self, now~ : Int64) -> Unit

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moontls/wire"
 
 import {
@@ -33,9 +33,7 @@ pub fn Refused::not_equal(Self, Self) -> Bool
 pub fn Refused::to_repr(Self) -> @debug.Repr
 
 // Types and methods
-pub struct Reader {
-  // private fields
-}
+type Reader
 pub fn Reader::codes(Self) -> Array[Int32] raise Refused
 pub fn Reader::end(Self) -> Unit raise Refused
 pub fn Reader::is_empty(Self) -> Bool

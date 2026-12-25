@@ -119,49 +119,49 @@ fn Draws::rewind(self : Draws) -> Unit {
 /// The handshake messages, the TLS 1.2 suite table and the PRF are shared with
 /// `@tls`; only the way they travel is here. `change_cipher_spec` is real in
 /// this version: it is what moves a direction from epoch 0 to epoch 1.
-pub struct Conn12 {
-  priv mut handshake : @tls.Handshake
-  priv mut inbound : Flight
-  priv mut sending : Int32
+struct Conn12 {
+  mut handshake : @tls.Handshake
+  mut inbound : Flight
+  mut sending : Int32
   /// The ciphers by epoch, one entry per direction: RFC 6347 §4.1 lets a record carry the epoch
   /// that protects it, and "until the handshake has completed, implementations MUST accept packets
   /// from the old epoch", so more than one has to be reachable at a time. A renegotiation is the
   /// only way to have two, and a change_cipher_spec is sealed under the one it retires — which is
   /// why the entry for the old epoch is still needed after its successor is installed.
-  priv keys_w : Array[Keyed12]
-  priv keys_r : Array[Keyed12]
-  priv mut write_on : Bool
-  priv mut read_on : Bool
+  keys_w : Array[Keyed12]
+  keys_r : Array[Keyed12]
+  mut write_on : Bool
+  mut read_on : Bool
   /// The epoch records are being written and read under. Zero until the first change_cipher_spec,
   /// one after it, two after a renegotiation — the field the header carries, kept here because the
   /// handshake asks for its keys by direction and not by epoch, and always names the first one.
-  priv mut epoch_w : UInt64
-  priv mut epoch_r : UInt64
-  priv out : Array[Bytes]
-  priv segs : Array[Seg12]
-  priv plain : Buffer
-  priv mut plain_seq : UInt64
-  priv mut armed : Bool
-  priv mut deadline : Int64?
-  priv mut rto : Int64
+  mut epoch_w : UInt64
+  mut epoch_r : UInt64
+  out : Array[Bytes]
+  segs : Array[Seg12]
+  plain : Buffer
+  mut plain_seq : UInt64
+  mut armed : Bool
+  mut deadline : Int64?
+  mut rto : Int64
   /// How this end answers a ClientHello it has not decided to keep state for.
-  priv policy : Cookie
+  policy : Cookie
   /// The client's side of a HelloVerifyRequest: what to rebuild the handshake from, and where the
   /// peer's address is, which is what the cookie is an answer about.
-  priv client : @tls.Client?
-  priv host : String
-  priv rand : (Int32) -> Bytes
+  client : @tls.Client?
+  host : String
+  rand : (Int32) -> Bytes
   /// What the handshake draws from: the first ClientHello's entropy, replayed for the retry.
-  priv draws : Draws
-  priv draw : (Int32) -> Bytes
-  priv wall : Int64
-  priv mut peer : Bytes
-  priv mut verified : Bool
-  priv mut retried : Bool
+  draws : Draws
+  draw : (Int32) -> Bytes
+  wall : Int64
+  mut peer : Bytes
+  mut verified : Bool
+  mut retried : Bool
   /// Whether this end has sent a HelloRequest that no ClientHello has answered yet, which decides
   /// where the server's own numbering starts again (RFC 6347 §4.2.2: the HelloRequest is 0 and the
   /// ServerHello is 1, but a server that never sent one starts at 0).
-  priv mut renewing : Bool
+  mut renewing : Bool
 }
 
 ///|

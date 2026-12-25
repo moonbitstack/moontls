@@ -116,7 +116,7 @@ PACKAGES = [
 DERIVED = {"equal", "not_equal", "to_repr"}
 
 DECL = re.compile(
-    r"^pub(?:\((?:all|open)\))?\s+(fn(?:\[[^\]]*\])?|let|struct|enum|suberror|trait|type)"
+    r"^(?:pub(?:\((?:all|open)\))?\s+)?(fn(?:\[[^\]]*\])?|let|struct|enum|suberror|trait|type)"
     r"\s+([A-Za-z_]\w*(?:::[A-Za-z_]\w*)?)"
 )
 IMPL = re.compile(r"^pub impl\s+(.+?)\s*\{?$")
@@ -254,6 +254,16 @@ def items_of(folder):
                 block = None
             continue
         if not line.startswith("pub"):
+            opaque = re.match(r"^type (\w+)\s*$", line)
+            if opaque:
+                items.append(
+                    {
+                        "kind": "struct",
+                        "name": opaque.group(1),
+                        "owner": None,
+                        "body": [],
+                    }
+                )
             continue
         match = MBTI_ITEM.match(line)
         if match:

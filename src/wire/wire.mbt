@@ -65,9 +65,9 @@ pub(all) suberror Refused
 ///|
 /// A cursor over one encoded structure. Every read checks the length it relies on, so a decoder
 /// is a run of reads ending in `end`, with no offset arithmetic of its own to get wrong.
-pub struct Reader {
-  priv view : BytesView
-  priv mut at : Int32
+struct Reader {
+  view : BytesView
+  mut at : Int32
 }
 
 ///|

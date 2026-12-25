@@ -21,8 +21,8 @@
 /// Construct it with [`client`] or [`server`], then drive it through a [`Layer`].
 /// A `Handshake` on its own is not a connection: it has no buffer for
 /// ciphertext, no sequence number and no notion of a datagram.
-pub struct Handshake {
-  priv conn : Conn
+struct Handshake {
+  conn : Conn
 }
 
 ///|

@@ -68,7 +68,7 @@ priv struct Asked {
 /// How a server makes a cookie and reads one back (RFC 8446 §4.2.2). The transport supplies both,
 /// because the binding that makes a cookie worth anything — the peer's address — is the
 /// transport's, and how it is written down is the transport's too.
-struct CookieRules {
+priv struct CookieRules {
   /// Makes the cookie a retry carries: the hash of the first ClientHello, and the group the retry
   /// asks for when it asks for one.
   seal : (BytesView, Int32?) -> Bytes
@@ -81,135 +81,135 @@ struct CookieRules {
 /// A TLS 1.3 connection (RFC 8446), client or server, without I/O: ciphertext from the peer goes
 /// in through `receive`, ciphertext for the peer comes out of `take`, application data is read
 /// with `read` and written with `write`. Randomness and the time come from the caller.
-pub struct Conn {
-  priv mut side : Side
-  priv rand : (Int32) -> Bytes
-  priv now : Int64
-  priv mut phase : Phase
-  priv inbox : Array[Byte]
-  priv messages : Array[Byte]
-  priv outbox : Buffer
-  priv plain : Buffer
-  priv mut suite : @record.Suite?
-  priv mut transcript : @keys.Transcript?
-  priv mut first_hello : Bytes
-  priv mut client_random : Bytes
-  priv mut retried : Bool
-  priv mut retry_group : Int32?
-  priv mut shares : Array[(Int32, Bytes)]
+struct Conn {
+  mut side : Side
+  rand : (Int32) -> Bytes
+  now : Int64
+  mut phase : Phase
+  inbox : Array[Byte]
+  messages : Array[Byte]
+  outbox : Buffer
+  plain : Buffer
+  mut suite : @record.Suite?
+  mut transcript : @keys.Transcript?
+  mut first_hello : Bytes
+  mut client_random : Bytes
+  mut retried : Bool
+  mut retry_group : Int32?
+  mut shares : Array[(Int32, Bytes)]
   /// The key shares that went into the ClientHello, so a HelloRetryRequest that asks for none of
   /// them can be answered with the same ones (RFC 8446 §4.1.2).
-  priv mut sent_shares : Array[(Int32, Bytes)]
-  priv mut group : Int32?
-  priv mut session : Bytes
-  priv mut handshake_secret : Bytes
-  priv mut client_secret : Bytes
-  priv mut server_secret : Bytes
-  priv mut client_app : Bytes
-  priv mut server_app : Bytes
-  priv mut reader : @record.Cipher?
-  priv mut writer : @record.Cipher?
-  priv mut alpn : String?
-  priv mut sni : String?
-  priv mut by_name : Bool
-  priv mut srp_server : @srp.Server?
-  priv mut srp_offer : (@srp.Group, Bytes, Bytes)?
-  priv mut peer : Array[Bytes]
-  priv mut refused : @x509.Refused?
-  priv mut ccs_sent : Bool
-  priv mut ccs_read : Bool
-  priv mut early : Int32
-  priv quic : Quic?
-  priv mut version : Version?
-  priv mut server_random : Bytes
-  priv mut master : Bytes
-  priv mut extended : Bool
-  priv mut indicated : Bool
-  priv mut waiting : @record.Cipher?
-  priv mut outgoing : @record.Cipher?
-  priv mut suite12 : @record.Suite12?
-  priv mut etm : Bool
-  priv mut dh : (Bytes, Bytes, Bytes)?
-  priv mut client_version : Int32
-  priv mut asked : Asked?
-  priv mut proved : Bool
-  priv mut proof12 : Int32?
-  priv mut psk : Bytes
-  priv mut psk_suite : Int32
+  mut sent_shares : Array[(Int32, Bytes)]
+  mut group : Int32?
+  mut session : Bytes
+  mut handshake_secret : Bytes
+  mut client_secret : Bytes
+  mut server_secret : Bytes
+  mut client_app : Bytes
+  mut server_app : Bytes
+  mut reader : @record.Cipher?
+  mut writer : @record.Cipher?
+  mut alpn : String?
+  mut sni : String?
+  mut by_name : Bool
+  mut srp_server : @srp.Server?
+  mut srp_offer : (@srp.Group, Bytes, Bytes)?
+  mut peer : Array[Bytes]
+  mut refused : @x509.Refused?
+  mut ccs_sent : Bool
+  mut ccs_read : Bool
+  mut early : Int32
+  quic : Quic?
+  mut version : Version?
+  mut server_random : Bytes
+  mut master : Bytes
+  mut extended : Bool
+  mut indicated : Bool
+  mut waiting : @record.Cipher?
+  mut outgoing : @record.Cipher?
+  mut suite12 : @record.Suite12?
+  mut etm : Bool
+  mut dh : (Bytes, Bytes, Bytes)?
+  mut client_version : Int32
+  mut asked : Asked?
+  mut proved : Bool
+  mut proof12 : Int32?
+  mut psk : Bytes
+  mut psk_suite : Int32
   /// The identities this client put in its `pre_shared_key`, in the order it sent them, so that
   /// the index a server answers with names the right key (RFC 8446 §4.2.11).
-  priv mut offered : Array[Offer]
-  priv mut ticket12 : Bytes
+  mut offered : Array[Offer]
+  mut ticket12 : Bytes
   /// Whether a NewSessionTicket arrived in this handshake. A TLS 1.2 server that hands out both a
   /// ticket and a session id is offering two names for one session, and the ticket is the better
   /// of them: it is the one that leaves nothing behind on the server.
-  priv mut ticketed : Bool
-  priv mut psk12 : Bytes
-  priv mut resume12 : Kind?
-  priv mut resumed : Bool
-  priv mut resumption : Bytes
-  priv mut master13 : Bytes
-  priv mut early_secret : Bytes
-  priv mut early_reader : @record.Cipher?
-  priv mut early_writer : @record.Cipher?
-  priv mut early_sent : Bytes
-  priv mut early_ok : Bool
-  priv mut early_left : Int32
-  priv mut offered_early : Bool
-  priv mut hrr : Bytes
-  priv mut client_finished : Bytes
-  priv mut server_finished : Bytes
-  priv mut wire : Int32
-  priv mut ocsp : Bytes?
-  priv mut peer_limit : Int32
-  priv mut our_limit : Int32
+  mut ticketed : Bool
+  mut psk12 : Bytes
+  mut resume12 : Kind?
+  mut resumed : Bool
+  mut resumption : Bytes
+  mut master13 : Bytes
+  mut early_secret : Bytes
+  mut early_reader : @record.Cipher?
+  mut early_writer : @record.Cipher?
+  mut early_sent : Bytes
+  mut early_ok : Bool
+  mut early_left : Int32
+  mut offered_early : Bool
+  mut hrr : Bytes
+  mut client_finished : Bytes
+  mut server_finished : Bytes
+  mut wire : Int32
+  mut ocsp : Bytes?
+  mut peer_limit : Int32
+  mut our_limit : Int32
   /// When the wire frames messages itself (QUIC's CRYPTO frames, DTLS's
   /// records), the handshake's output is queued here instead of framed into
   /// records. `None` is a TLS record stream.
-  priv pipe : Pipe?
+  pipe : Pipe?
   /// Whether the key schedule uses RFC 9147 §5.9's `dtls13` label prefix.
-  priv datagram : Bool
+  datagram : Bool
   /// The exporter master secret (RFC 8446 §7.1), empty until the server's
   /// Finished; what DTLS-SRTP exports from.
-  priv mut exporter : Bytes
+  mut exporter : Bytes
   /// The SRTP protection profile both ends agreed, if any (RFC 5764 §4.1).
-  priv mut srtp_profile : @srtp.Profile?
+  mut srtp_profile : @srtp.Profile?
   /// Whether the client's first ClientHello advertised `psk_dhe_ke` (RFC 8446 §4.2.9), which is
   /// what a ticket this end issues would be resumed with.
-  priv mut modes_dhe : Bool
+  mut modes_dhe : Bool
   /// Whether the client's first ClientHello advertised `psk_ke` (RFC 8446 §4.2.9), the mode where
   /// the PSK keys the handshake on its own and no key exchange runs.
-  priv mut modes_ke : Bool
+  mut modes_ke : Bool
   /// Whether the client said it would answer a CertificateRequest that arrives once the
   /// connection is open (RFC 8446 §4.2.6). A server that asks without one is breaking the rule.
-  priv mut post_auth : Bool
+  mut post_auth : Bool
   /// The algorithms the client said it would take a compressed Certificate under (RFC 8879 §3),
   /// read when the ClientHello arrives: a payload that is not that list is a decode_error, and it
   /// has to be answered before the ServerHello rather than after it. Empty means the client named
   /// none, which is also what a client that did not ask for compression sends.
-  priv mut client_compressions : Array[Int32]
+  mut client_compressions : Array[Int32]
   /// Whether the hellos carry the cookie field DTLS gives them (RFC 6347 §4.2.1), which TLS has no
   /// room for. DTLS 1.3 keeps the field and requires it empty (RFC 9147 §5.3).
-  priv legacy_datagram : Bool
+  legacy_datagram : Bool
   /// Whether the transcript is taken over each message as it went on the wire, handshake header
   /// included (RFC 6347 §4.2.2). TLS hashes the message body under a four-octet header and DTLS
   /// 1.3 does the same (RFC 9147 §5.2); DTLS 1.2's header is twelve octets and numbers the
   /// messages, so its transcript is a different byte string for the same handshake. Nothing
   /// outside the messages names it: a peer written against either reading completes the handshake
   /// only with a peer that reads the same way.
-  priv mut wire12 : Bool
+  mut wire12 : Bool
   /// The message number this end's next message will carry, and the one it expects to read.
   /// RFC 6347 §4.2.2 numbers each direction from scratch, so these move independently.
-  priv mut seq_out : Int32
-  priv mut seq_in : Int32
+  mut seq_out : Int32
+  mut seq_in : Int32
   /// The cookie a DTLS 1.2 server's HelloVerifyRequest asked this client to echo.
-  priv mut verify_cookie : Bytes
+  mut verify_cookie : Bytes
   /// How this server asks a client to echo a cookie before it keeps any state (RFC 8446 §4.2.2,
   /// RFC 9147 §5.1). `None` means it asks for none.
-  priv mut cookie : CookieRules?
+  mut cookie : CookieRules?
   /// The hash of the first ClientHello a HelloRetryRequest stands on, when the cookie carried it
   /// in place of a transcript this instance never had.
-  priv mut retry_history : Bytes
+  mut retry_history : Bytes
 }
 
 ///|

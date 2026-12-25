@@ -28,26 +28,26 @@ priv struct Seg {
 /// when to do so is a policy. `now` is the caller's monotonic clock in
 /// milliseconds; `wall` is the wall clock in seconds a certificate is judged
 /// at. `deadline` says when the next `tick` is due.
-pub struct Conn13 {
-  priv handshake : @tls.Handshake
-  priv mut inbound : Flight
-  priv mut sending : Int32
-  priv writes : Map[UInt64, Cipher]
-  priv mut write_epoch : UInt64
-  priv readers : Map[UInt64, Cipher]
-  priv plain : Buffer
-  priv out : Array[Bytes]
-  priv segs : Array[Seg]
-  priv ack : Array[Number]
-  priv mut plain_seq : UInt64
-  priv shell : Shell
-  priv mut armed : Bool
-  priv mut deadline : Int64?
-  priv mut rto : Int64
+struct Conn13 {
+  handshake : @tls.Handshake
+  mut inbound : Flight
+  mut sending : Int32
+  writes : Map[UInt64, Cipher]
+  mut write_epoch : UInt64
+  readers : Map[UInt64, Cipher]
+  plain : Buffer
+  out : Array[Bytes]
+  segs : Array[Seg]
+  ack : Array[Number]
+  mut plain_seq : UInt64
+  shell : Shell
+  mut armed : Bool
+  mut deadline : Int64?
+  mut rto : Int64
   /// How this end answers a ClientHello it has not decided to keep state for.
-  priv policy : Cookie
+  policy : Cookie
   /// The octets the transport gave for the peer's address, which a cookie is an answer about.
-  priv mut peer : Bytes
+  mut peer : Bytes
 }
 
 ///|

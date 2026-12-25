@@ -22,7 +22,7 @@ fn Conn::pick_session(
 ///|
 /// One identity a client offers in `pre_shared_key` (RFC 8446 §4.2.11.1): what names it, the age
 /// it reports, the secret behind it, and the suite whose hash binds it.
-struct Offer {
+priv struct Offer {
   identity : Bytes
   age : Int32
   key : Bytes
