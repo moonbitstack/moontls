@@ -283,6 +283,12 @@ pub(all) enum Kind {
   CertificateAuthorities
   PostHandshakeAuth
   Srp
+  ApplicationSettings
+  ClientCertificateType
+  ServerCertificateType
+  DelegatedCredential
+  EncryptedClientHello
+  EchOuterExtensions
   Other(Int32)
 }
 pub fn Kind::code(Self) -> Int32

@@ -90,6 +90,87 @@ fn Conn::send_hello(
   if config.alpn.length() > 0 {
     exts.push({ kind: Alpn, data: @ext.protocols(config.alpn[:]), })
   }
+  if config.alps.length() > 0 && versions.contains(Tls13) {
+    let alps_protos = config.alps.map(p => p.0)
+    self.offered_alps = alps_protos
+    exts.push({
+      kind: ApplicationSettings,
+      data: encode_alps_offer(alps_protos[:]),
+    })
+  }
+  if config.raw_pk && versions.contains(Tls13) {
+    exts.push({
+      kind: ServerCertificateType,
+      data: encode_cert_types([cert_type_rpk, cert_type_x509][:]),
+    })
+  }
+  if config.accept_dc && versions.contains(Tls13) {
+    exts.push({ kind: DelegatedCredential, data: @ext.schemes(offered[:]), })
+  }
+  if versions.contains(Tls13) {
+    match config.ech_configs {
+      Some(raw_cfgs) =>
+        match @ech.decode_config_list(raw_cfgs[:]) {
+          Some([cfg, ..]) => {
+            let eph_sk = (self.rand)(32)
+            let inner_exts : Array[@ext.Ext] = []
+            if !is_address(host) {
+              inner_exts.push({
+                kind: ServerName,
+                data: @ext.server_name(host),
+              })
+            }
+            if config.alpn.length() > 0 {
+              inner_exts.push({
+                kind: Alpn,
+                data: @ext.protocols(config.alpn[:]),
+              })
+            }
+            inner_exts.push({
+              kind: EncryptedClientHello,
+              data: @ech.encode_inner_marker(),
+            })
+            let inner_hello = @msg.hello(
+              {
+                version: @wire.legacy_version,
+                random: self.client_random,
+                session_id: self.session,
+                cookie: b"",
+                suites: suite_codes(config, versions),
+                compression: b"\x00",
+                extensions: inner_exts,
+              },
+              cookie=false,
+            )
+            let outer_ech = @ech.encrypt_inner(
+              cfg,
+              eph_sk[:],
+              b""[:],
+              inner_hello[:],
+            )
+            self.ech_inner_rand = self.client_random
+            exts.push({
+              kind: EncryptedClientHello,
+              data: outer_ech.encode_outer(),
+            })
+          }
+          _ =>
+            if config.ech_grease {
+              exts.push({
+                kind: EncryptedClientHello,
+                data: @ech.grease_ech(self.rand).encode_outer(),
+              })
+            }
+        }
+      None =>
+        if config.ech_grease {
+          exts.push({
+            kind: EncryptedClientHello,
+            data: @ech.grease_ech(self.rand).encode_outer(),
+          })
+        }
+    }
+  }
   if config.srtp.length() > 0 {
     exts.push({
       kind: UseSrtp,
@@ -188,6 +269,7 @@ fn Conn::send_hello(
             digest=d,
             prefix=self.prefix(),
           )
+          self.log_secret(label_client_early, secret[:])
           self.early_writer = Some(@record.Cipher::new(secret[:], suite~))
           if self.quic is Some(q) {
             q.steps.push(Early(secret~, suite~))
@@ -284,533 +366,3 @@ fn is_address(host : String) -> Bool {
 ///|
 /// A handshake message on a client. `@hs.Client::recv` holds the order (RFC 8446 A.1): the
 /// server's Certificate cannot be skipped, nor its CertificateVerify, and none comes twice.
-fn Conn::on_client(
-  self : Conn,
-  config : Client,
-  host : String,
-  kind : @msg.Kind,
-  body : Bytes,
-  raw : Bytes,
-) -> Unit raise @alert.Alert {
-  if self.phase is Legacy(step) {
-    return self.on_client12(config, host, step, kind, body, raw)
-  }
-  guard self.phase is Expect(state) else {
-    match (self.phase, kind) {
-      // A HelloRequest (RFC 5246 §7.4.1.1).
-      (Open, Other(0)) if self.version is Some(Tls10 | Tls11 | Tls12) =>
-        return if config.renegotiation {
-          self.start_renegotiation(config)
-        } else {
-          self.decline_renegotiation()
-        }
-      (Open, NewSessionTicket) =>
-        return if self.version is Some(Tls10 | Tls11 | Tls12) {
-          self.on_ticket12(config, host, body)
-        } else {
-          self.on_ticket(config, host, body)
-        }
-      (Open, KeyUpdate) => return self.on_update(body)
-      // RFC 8446 §4.6.2: a server asking for a certificate once the connection is open.
-      (Open, CertificateRequest) => return self.on_post_auth(config, body, raw)
-      _ => raise @alert.fatal(UnexpectedMessage)
-    }
-  }
-  self.phase = Expect(state.recv(kind, resumed=self.resumed))
-  match kind {
-    ServerHello => self.on_server_hello(config, body, raw)
-    EncryptedExtensions => {
-      guard @msg.read_encrypted_extensions(body[:]) is Some(exts) else {
-        raise @alert.fatal(DecodeError)
-      }
-      self.on_encrypted_extensions(config, host, exts)
-      self.record(raw[:])
-    }
-    CertificateRequest => {
-      self.note_request(body)
-      self.record(raw[:])
-    }
-    Certificate => self.on_certificate(config, host, body, raw)
-    CompressedCertificate => {
-      // RFC 8879 §4: the promise of the uncompressed length is what a decompression bomb has to
-      // keep to, so it is checked rather than trusted.
-      guard @msg.read_compressed_certificate(body[:])
-        is Some((algorithm, uncompressed, compressed)) else {
-        raise @alert.fatal(DecodeError)
-      }
-      if !config.compress || !config.compressions.contains(algorithm) {
-        raise @alert.fatal(IllegalParameter)
-      }
-      let cert = unpack(algorithm, compressed[:], uncompressed)
-      // §4: a length that does not match what unpacked is bad_certificate, not decode_error.
-      if cert.length() != uncompressed {
-        raise @alert.fatal(BadCertificate)
-      }
-      self.on_certificate(config, host, cert, raw)
-    }
-    CertificateVerify => {
-      guard @msg.read_certificate_verify(body[:]) is Some((scheme, sig)) else {
-        raise @alert.fatal(DecodeError)
-      }
-      if !offered.contains(scheme) {
-        raise @alert.fatal(IllegalParameter)
-      }
-      let leaf = @x509.parse(self.peer[0][:]) catch {
-        _ => raise @alert.fatal(BadCertificate)
-      }
-      // §4.4.3: a scheme the certificate's key cannot use is illegal_parameter, not a bad
-      // signature.
-      let key = leaf.spki.key() catch {
-        _ => raise @alert.fatal(BadCertificate)
-      }
-      if !fits(key, scheme, rsa=RsaKind::of(leaf.spki)) {
-        raise @alert.fatal(IllegalParameter)
-      }
-      let content = @msg.signed(@msg.server_context, self.th()[:])
-      if !verified(leaf, scheme, content, sig) {
-        raise @alert.fatal(DecryptError)
-      }
-      self.record(raw[:])
-    }
-    Finished => {
-      if self.quic is Some({ peer_params: None, .. }) {
-        raise @alert.fatal(MissingExtension)
-      }
-      self.check_finished(self.server_secret, body)
-      self.aligned()
-      let d = self.digest()
-      self.record(raw[:])
-      self.open_application()
-      self.send_change_cipher_spec()
-      // §4.5: the client's flight starts with EndOfEarlyData when its 0-RTT data was taken, and
-      // only then. It is the last record under the early key; the handshake key starts after it.
-      // RFC 9001 §8.3: over QUIC the transport ends 0-RTT, and this message is never sent.
-      if self.early_ok && self.quic is None {
-        let end = @msg.frame(EndOfEarlyData, @msg.end_of_early_data())
-        self.record(end[:])
-        match (self.pipe, self.early_writer) {
-          (Some(_), _) => self.send_handshake(end)
-          (None, Some(w)) =>
-            self.outbox.write_bytesview(w.seal(Handshake, end[:]))
-          (None, None) => raise @alert.fatal(InternalError)
-        }
-      }
-      if self.asked is Some(_) {
-        self.send_proof13(config)
-      }
-      let fin = @msg.frame(
-        Finished,
-        @keys.finished(
-          self.client_secret[:],
-          self.th()[:],
-          digest=d,
-          prefix=self.prefix(),
-        )[:],
-      )
-      self.record(fin[:])
-      self.send_handshake(fin)
-      self.writer = Some(
-        @record.Cipher::new(self.client_app[:], suite=self.suite.unwrap()),
-      )
-      self.keyed(Application)
-      self.phase = Open
-      self.close_transcript()
-      self.early_writer = None
-      // §4.2.10: data the server declined goes out again as ordinary data, so a caller that wrote
-      // it early sees it arrive once either way.
-      if !self.early_ok && self.early_sent.length() > 0 {
-        let w = self.writer.unwrap()
-        let mut at = 0
-        while at < self.early_sent.length() {
-          let end = @cmp.minimum(
-            at + @record.max_fragment,
-            self.early_sent.length(),
-          )
-          self.outbox.write_bytesview(
-            w.seal(ApplicationData, self.early_sent[at:end]),
-          )
-          at = end
-        }
-      }
-    }
-    _ => raise @alert.fatal(UnexpectedMessage)
-  }
-}
-
-///|
-/// The server's Certificate, compressed or not: its chain judged, and any status stapled to the
-/// leaf kept. `raw` is the message as it arrived, which for a compressed one is the
-/// CompressedCertificate — the transcript covers what was sent, not what it decompressed to.
-fn Conn::on_certificate(
-  self : Conn,
-  config : Client,
-  host : String,
-  body : Bytes,
-  raw : Bytes,
-) -> Unit raise @alert.Alert {
-  guard @msg.read_certificate_entries(body[:])
-    is Some((context, certs, entries)) else {
-    raise @alert.fatal(DecodeError)
-  }
-  if context.length() > 0 {
-    raise @alert.fatal(IllegalParameter)
-  }
-  if certs.length() == 0 {
-    raise @alert.fatal(DecodeError)
-  }
-  // RFC 8446 §4.4.2.1: the leaf's entry is where a stapled status lives.
-  match entries.get(0) {
-    Some(exts) =>
-      match @ext.find(exts[:], StatusRequest) {
-        Some(e) => {
-          guard @ext.read_certificate_status(e.data[:]) is Some(response) else {
-            raise @alert.fatal(DecodeError)
-          }
-          self.ocsp = Some(response)
-        }
-        None => ()
-      }
-    None => ()
-  }
-  self.check_chain(config, host, certs)
-  self.record(raw[:])
-}
-
-///|
-/// Judge the server's chain, by whichever way the configuration says, and keep it.
-fn Conn::check_chain(
-  self : Conn,
-  config : Client,
-  host : String,
-  certs : Array[Bytes],
-) -> Unit raise @alert.Alert {
-  self.peer = certs
-  match config.verify {
-    Chain => {
-      let _ = @x509.verify(
-        certs[:],
-        config.roots,
-        now=self.now,
-        host~,
-        policy=config.policy,
-      ) catch {
-        e => {
-          self.refused = Some(e)
-          raise @alert.fatal(alert_of(e))
-        }
-      }
-    }
-    Custom(judge) =>
-      judge(certs, host) catch {
-        _ => raise @alert.fatal(BadCertificate)
-      }
-  }
-}
-
-///|
-/// The SRTP profile a server answered `use_srtp` with, which must be one this
-/// client offered (RFC 5764 §4.1.1).
-fn Conn::on_srtp_answer(
-  self : Conn,
-  config : Client,
-  data : Bytes,
-) -> Unit raise @alert.Alert {
-  guard @ext.read_use_srtp(data[:]) is Some((profiles, _)) else {
-    raise @alert.fatal(DecodeError)
-  }
-  guard profiles.length() == 1 else { raise @alert.fatal(DecodeError) }
-  guard @srtp.Profile::of(profiles[0]) is Some(profile) &&
-    config.srtp.contains(profile) else {
-    raise @alert.fatal(IllegalParameter)
-  }
-  self.srtp_profile = Some(profile)
-}
-
-///|
-/// What a server may put in EncryptedExtensions in answer to this client's ClientHello
-/// (RFC 8446 §4.2): ALPN when it was offered, an empty server_name when SNI was sent, and
-/// supported_groups as a hint. An extension the client offered that belongs in another message is
-/// an illegal_parameter; one it never offered is an unsupported_extension; any twice is a
-/// decode_error, since nothing says which to believe.
-fn Conn::on_encrypted_extensions(
-  self : Conn,
-  config : Client,
-  host : String,
-  exts : Array[@ext.Ext],
-) -> Unit raise @alert.Alert {
-  for i, e in exts {
-    if exts[:i].iter().any(x => x.kind == e.kind) {
-      raise @alert.fatal(DecodeError)
-    }
-    match e.kind {
-      Alpn if config.alpn.length() > 0 =>
-        match @alert.decoded(@ext.read_protocols(e.data[:])) {
-          [p] if config.alpn.contains(p) => self.alpn = Some(p)
-          _ => raise @alert.fatal(IllegalParameter)
-        }
-      ServerName if !is_address(host) =>
-        if e.data.length() > 0 {
-          raise @alert.fatal(DecodeError)
-        }
-      SupportedGroups => ()
-      // RFC 8449 §4: how much this server will read, which is what caps what is written to it.
-      RecordSizeLimit => {
-        guard @ext.read_record_size_limit(e.data[:]) is Some(limit) else {
-          raise @alert.fatal(DecodeError)
-        }
-        if limit < 64 || limit > @record.max_fragment + 1 {
-          raise @alert.fatal(IllegalParameter)
-        }
-        self.peer_limit = limit
-      }
-      // §4.2.10: the server says here whether it took the 0-RTT data it was offered.
-      EarlyData => {
-        if !self.offered_early || e.data.length() > 0 {
-          raise @alert.fatal(UnsupportedExtension)
-        }
-        self.early_ok = true
-      }
-      UseSrtp if config.srtp.length() > 0 => self.on_srtp_answer(config, e.data)
-      QuicTransportParameters if self.quic is Some(q) =>
-        q.peer_params = Some(e.data)
-      SupportedVersions | KeyShare | SignatureAlgorithms | Cookie =>
-        raise @alert.fatal(IllegalParameter)
-      _ => raise @alert.fatal(UnsupportedExtension)
-    }
-  }
-}
-
-///|
-fn Conn::on_server_hello(
-  self : Conn,
-  config : Client,
-  body : Bytes,
-  raw : Bytes,
-) -> Unit raise @alert.Alert {
-  let sh = @alert.decoded(@msg.read_server_hello(body[:]))
-  if !@hs.is_retry(sh) &&
-    self.spoken(config.versions).iter().any(v => v.is_legacy()) &&
-    !selects13(sh, datagram=self.datagram) {
-    return self.hello12(config, sh, raw)
-  }
-  server_hello_extensions(sh)
-  guard @ext.find(sh.extensions[:], SupportedVersions) is Some(v) &&
-    @ext.read_selected_version(v.data[:]) == Some(self.code13()) else {
-    raise @alert.fatal(ProtocolVersion)
-  }
-  guard @record.Suite::of(sh.suite) is Some(suite) &&
-    config.suites.contains(suite) else {
-    raise @alert.fatal(IllegalParameter)
-  }
-  // RFC 9147 §4.3: a DTLS 1.3 ServerHello carries DTLS 1.2's number in the frozen field, the same
-  // way its ClientHello does, and names 1.3 in supported_versions alone.
-  if sh.version !=
-    (if self.datagram { datagram_version } else { @wire.legacy_version }) ||
-    sh.compression != 0 ||
-    sh.session_id != self.session ||
-    (self.retried && self.suite != Some(suite)) {
-    raise @alert.fatal(IllegalParameter)
-  }
-  self.suite = Some(suite)
-  self.version = Some(Tls13)
-  self.accept_resumption(sh)
-  // §4.2.11: a PSK is tied to one hash, so a suite with another one cannot be the resumption this
-  // client offered.
-  if self.resumed && suite.code() != self.psk_suite {
-    raise @alert.fatal(IllegalParameter)
-  }
-  if @hs.is_retry(sh) {
-    if self.retried {
-      raise @alert.fatal(UnexpectedMessage)
-    }
-    let cookie = match @ext.find(sh.extensions[:], Cookie) {
-      Some(e) => @ext.read_cookie(e.data[:])
-      None => None
-    }
-    self.retried = true
-    self.hrr = raw
-    self.phase = Expect(@hs.Client::new())
-    self.begin_transcript(Some(raw))
-    // §4.1.2: the second ClientHello is the first one again but for what the retry asked to
-    // change. A retry carrying a cookie and no key_share asks for no change to the shares, so the
-    // ones already sent go out untouched; asking for a group replaces them with that group's.
-    match @hs.retry_group(sh) {
-      Some(group) => {
-        guard config.groups.contains(group) &&
-          !self.shares.iter().any(s => s.0 == group) else {
-          raise @alert.fatal(IllegalParameter)
-        }
-        let (secret, public) = share(group, self.rand)
-        self.shares = [(group, secret)]
-        self.send_hello([(group, public)], cookie)
-      }
-      None => {
-        // §4.1.4: a retry that changes nothing would be the ClientHello over again, so a
-        // group-less one whose only content is a cookie is the one case left.
-        guard cookie is Some(_) else { raise @alert.fatal(IllegalParameter) }
-        self.send_hello(self.sent_shares.copy(), cookie)
-      }
-    }
-    return
-  }
-  // §4.2.9: a handshake a PSK keys on its own has no key_share to answer. A server may only leave
-  // it out when the client asked for that mode, which is what a hello carrying no share says.
-  let kx = match @ext.find(sh.extensions[:], KeyShare) {
-    Some(ks) =>
-      match @ext.read_selected_share(ks.data[:]) {
-        Some((group, public)) => Some((group, public))
-        None => raise @alert.fatal(DecodeError)
-      }
-    None =>
-      // §4.2.9: the server may take the PSK alone even when a share was sent — that share was for
-      // the full handshake it would have run otherwise.
-      if self.resumed && config.psk_modes.contains(@ext.psk_ke) {
-        None
-      } else {
-        raise @alert.fatal(MissingExtension)
-      }
-  }
-  let shared = match kx {
-    Some((group, public)) =>
-      match self.shares.iter().find_first(s => s.0 == group) {
-        Some((_, secret)) => {
-          self.group = Some(group)
-          agree(group, secret, public)
-        }
-        None => raise @alert.fatal(IllegalParameter)
-      }
-    // §7.1: without a key exchange the shared secret is a string of zeros as long as the hash.
-    None => Bytes::make(self.digest().size(), b'\x00')
-  }
-  if self.transcript is None {
-    self.begin_transcript(None)
-    self.record(self.first_hello[:])
-  }
-  self.aligned()
-  self.record(raw[:])
-  self.open_handshake(shared)
-  self.writer = Some(@record.Cipher::new(self.client_secret[:], suite~))
-  self.reader = Some(@record.Cipher::new(self.server_secret[:], suite~))
-  self.keyed(Handshake)
-}
-
-///|
-/// Whether a ServerHello picked TLS 1.3, which is only ever said in supported_versions.
-fn selects13(sh : @msg.Server, datagram~ : Bool = false) -> Bool {
-  let want = supported(Tls13, datagram~)
-  match @ext.find(sh.extensions[:], SupportedVersions) {
-    Some(v) => @ext.read_selected_version(v.data[:]) == Some(want)
-    None => false
-  }
-}
-
-///|
-/// The code TLS 1.3 is named by on this connection's carrier.
-fn Conn::code13(self : Conn) -> Int32 {
-  supported(Tls13, datagram=self.datagram)
-}
-
-///|
-/// A ServerHello carries supported_versions and key_share, and a HelloRetryRequest a cookie as
-/// well (RFC 8446 §4.2). One this client offered for another message is an illegal_parameter,
-/// one it never offered an unsupported_extension, and any twice a decode_error.
-fn server_hello_extensions(sh : @msg.Server) -> Unit raise @alert.Alert {
-  let retry = @hs.is_retry(sh)
-  for i, e in sh.extensions {
-    if sh.extensions[:i].iter().any(x => x.kind == e.kind) {
-      raise @alert.fatal(DecodeError)
-    }
-    match e.kind {
-      SupportedVersions | KeyShare => ()
-      // §4.2.11: the answer to a PSK offer, checked where the offer's outcome is decided.
-      PreSharedKey => ()
-      Cookie if retry => ()
-      ServerName
-      | SupportedGroups
-      | SignatureAlgorithms
-      | Alpn
-      | Cookie
-      | PskKeyExchangeModes
-      | EarlyData
-      | PostHandshakeAuth => raise @alert.fatal(IllegalParameter)
-      _ => raise @alert.fatal(UnsupportedExtension)
-    }
-  }
-}
-
-///|
-/// The handshake secrets from the shared secret, over the transcript through ServerHello.
-fn Conn::open_handshake(self : Conn, shared : Bytes) -> Unit {
-  let d = self.digest()
-  let early = if self.resumed {
-    @keys.early(psk=self.psk[:], digest=d)
-  } else {
-    @keys.early(digest=d)
-  }
-  self.handshake_secret = @keys.handshake(
-    early[:],
-    shared[:],
-    digest=d,
-    prefix=self.prefix(),
-  )
-  let th = self.th()
-  self.client_secret = @keys.client_handshake(
-    self.handshake_secret[:],
-    th[:],
-    digest=d,
-    prefix=self.prefix(),
-  )
-  self.server_secret = @keys.server_handshake(
-    self.handshake_secret[:],
-    th[:],
-    digest=d,
-    prefix=self.prefix(),
-  )
-}
-
-///|
-/// The application secrets, over the transcript through the server Finished; the side that reads
-/// the server's traffic switches its reader here.
-fn Conn::open_application(self : Conn) -> Unit {
-  let d = self.digest()
-  let master = @keys.master(
-    self.handshake_secret[:],
-    digest=d,
-    prefix=self.prefix(),
-  )
-  self.master13 = master
-  let th = self.th()
-  self.client_app = @keys.client_application(
-    master[:],
-    th[:],
-    digest=d,
-    prefix=self.prefix(),
-  )
-  self.server_app = @keys.server_application(
-    master[:],
-    th[:],
-    digest=d,
-    prefix=self.prefix(),
-  )
-  self.exporter = @keys.exporter_master(
-    master[:],
-    th[:],
-    digest=d,
-    prefix=self.prefix(),
-  )
-  if self.side is Client(_, _) {
-    self.reader = Some(
-      @record.Cipher::new(self.server_app[:], suite=self.suite.unwrap()),
-    )
-  }
-}
-
-///|
-fn alert_of(e : @x509.Refused) -> @alert.Kind {
-  match e {
-    Expired(..) | Premature(..) => CertificateExpired
-    Issuer => UnknownCa
-    Algorithm(..) | Weak(..) => UnsupportedCertificate
-    _ => BadCertificate
-  }
-}

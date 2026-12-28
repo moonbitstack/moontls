@@ -265,6 +265,20 @@ pub impl Show for Alert with fn output(self, logger) {
 pub extend Alert with Show::{output, to_string}
 
 ///|
+/// Classify an alert for upstream retry, backpressure, and breaker policies.
+pub impl @moonward.ErrorClassified for Alert with fn error_class(self) {
+  let Alert(kind~, ..) = self
+  match kind {
+    InternalError => @moonward.Broken
+    CloseNotify | UserCanceled => @moonward.Refused
+    _ => @moonward.Refused
+  }
+}
+
+///|
+pub extend Alert with @moonward.ErrorClassified::{error_class}
+
+///|
 /// A fatal alert carrying `kind` — every way a TLS 1.3 handshake can fail.
 pub fn fatal(kind : Kind) -> Alert {
   Alert(level=Fatal, kind~)

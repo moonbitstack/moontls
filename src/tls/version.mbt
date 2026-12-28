@@ -129,7 +129,7 @@ fn verified12(
   let key = leaf.spki.key() catch { _ => return false }
   match key {
     Ed25519(k) => scheme == @ext.ed25519 && k.verify(content[:], sig[:])
-    MlDsa(_) | Dh(..) => false
+    MlDsa(_) | Dh(..) | Ed448(_) | X25519(_) | MlKem(_) => false
     Dsa(k) => {
       guard ecdsa_raw(sig, k.domain().size()) is Some(raw) &&
         dsa_hash(scheme) is Some(hash) else {
@@ -196,7 +196,7 @@ fn key_schemes12(key : @x509.PrivateKey, rsa~ : RsaKind = Rsae) -> Array[Int32] 
         @ext.rsa_pkcs1_sha1,
       ]
     Ed25519(_) => schemes(key)
-    MlDsa(_) | Dh(..) => []
+    MlDsa(_) | Dh(..) | Ed448(_) | X25519(_) | MlKem(_) => []
     Dsa(_) =>
       [
         @ext.dsa_sha256, @ext.dsa_sha384, @ext.dsa_sha512, @ext.dsa_sha224, @ext.dsa_sha1,
@@ -317,6 +317,7 @@ fn Conn::master_from(self : Conn, shared : Bytes) -> Unit {
     session?=session.map(hash => hash[:]),
     digest=self.digest(),
   )
+  self.log_secret(label_client_random, self.master[:])
 }
 
 ///|

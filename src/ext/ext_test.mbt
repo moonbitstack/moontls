@@ -21,6 +21,7 @@ test "the extension type codes are the registry's" {
     (@ext.Kind::SupportedVersions, 0x002b),
     (@ext.Kind::KeyShare, 0x0033),
     (@ext.Kind::QuicTransportParameters, 0x0039),
+    (@ext.Kind::EncryptedClientHello, 0xfe0d),
   ]
   for pair in assigned {
     assert_eq(pair.0.code(), pair.1)
@@ -28,8 +29,8 @@ test "the extension type codes are the registry's" {
   }
   // An extension with no codec here keeps its number rather than vanishing:
   // §4.2 has a receiver carry one it does not recognise.
-  assert_eq(@ext.Kind::of(0xfe0d), @ext.Kind::Other(0xfe0d))
-  assert_eq(@ext.Kind::Other(0xfe0d).code(), 0xfe0d)
+  assert_eq(@ext.Kind::of(0xfeff), @ext.Kind::Other(0xfeff))
+  assert_eq(@ext.Kind::Other(0xfeff).code(), 0xfeff)
 }
 
 ///|

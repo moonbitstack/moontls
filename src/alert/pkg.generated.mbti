@@ -3,6 +3,7 @@ package "moonbitstack/moontls/alert"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonward",
 }
 
 // Values
@@ -22,11 +23,13 @@ pub(all) suberror Alert {
   Alert(level~ : Level, kind~ : Kind)
 }
 pub fn Alert::equal(Self, Self) -> Bool
+pub fn Alert::error_class(Self) -> @moonward.ErrorClass
 pub fn Alert::not_equal(Self, Self) -> Bool
 pub fn Alert::output(Self, &Logger) -> Unit
 pub fn Alert::to_repr(Self) -> @debug.Repr
 pub fn Alert::to_string(Self) -> String
 pub impl Show for Alert
+pub impl @moonward.ErrorClassified for Alert
 
 #derive(Eq, @debug.Debug)
 pub(all) suberror Refused

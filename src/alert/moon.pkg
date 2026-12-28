@@ -9,5 +9,9 @@
 // CRYPTO_ERROR should not have to link an AEAD to do it.
 
 import {
+  "moonbitstack/moonward",
+}
+
+import {
   "moonbitstack/moontls/alert",
 } for "test"

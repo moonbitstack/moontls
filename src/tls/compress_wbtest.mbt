@@ -58,3 +58,28 @@ test "compress: a code point this library does not speak is no algorithm at all"
   }
   assert_true(refused)
 }
+
+///|
+test "compress: default cap allows > 1 MiB and explicit max_size rejects oversized" {
+  let big = Bytes::make(1_100_000, b'\x00')
+  let packed = @zlib.zlib(big[:])
+  assert_eq(resolve_cert_limit(0), max_uncompressed_cert)
+  assert_eq(resolve_cert_limit(262_144), 262_144)
+  assert_eq(
+    unpack(@ext.zlib_compression, packed[:], big.length()).length(),
+    1_100_000,
+  )
+  let capped = try {
+    let _ = unpack(
+      @ext.zlib_compression,
+      packed[:],
+      big.length(),
+      max_size=65_536,
+    )
+    false
+  } catch {
+    @alert.Alert(kind=RecordOverflow, ..) => true
+    _ => false
+  }
+  assert_true(capped)
+}

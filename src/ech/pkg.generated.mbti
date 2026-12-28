@@ -1,0 +1,114 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moontls/ech"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/mooncrypt/hpke",
+  "moonbitstack/moontls/alert",
+  "moonbitstack/moontls/ext",
+  "moonbitstack/moontls/keys",
+}
+
+// Values
+pub let accept_confirm_len : Int32
+
+pub fn accept_confirmation(BytesView, BytesView, digest? : @keys.Digest) -> Bytes
+
+pub fn apply_accept_confirmation(BytesView, BytesView) -> Bytes raise @alert.Alert
+
+pub fn ct_eq(BytesView, BytesView) -> Bool
+
+pub fn decode_config_list(BytesView) -> Array[EchConfig]?
+
+pub fn decode_outer_payload(BytesView) -> EchPayload?
+
+pub fn decrypt_inner(EchConfig, BytesView, EchPayload, BytesView) -> Bytes?
+
+pub let ech_extension : Int32
+
+pub fn ech_info(EchConfig) -> Bytes
+
+pub let ech_outer_extensions : Int32
+
+pub let ech_type_inner : Int32
+
+pub let ech_type_outer : Int32
+
+pub let ech_version : Int32
+
+pub fn encode_config_list(ArrayView[EchConfig]) -> Bytes
+
+pub fn encode_inner_marker() -> Bytes
+
+pub fn encode_retry_configs(ArrayView[EchConfig]) -> Bytes
+
+pub fn encrypt_inner(EchConfig, BytesView, BytesView, BytesView) -> EchPayload raise @alert.Alert
+
+pub fn extract_retry_configs(BytesView) -> Array[EchConfig]?
+
+pub fn grease_ech((Int32) -> Bytes, payload_len? : Int32) -> EchPayload
+
+pub fn hpke_open_inner(EchConfig, CipherSuite, BytesView, BytesView, BytesView, BytesView) -> Bytes raise @alert.Alert
+
+pub fn hpke_seal_inner(EchConfig, CipherSuite, BytesView, BytesView, BytesView) -> (Bytes, Bytes) raise @alert.Alert
+
+pub fn hpke_suite_of(Int32, CipherSuite) -> @hpke.Suite?
+
+pub fn retry_configs_ext(ArrayView[EchConfig]) -> @ext.Ext
+
+pub fn verify_accept_confirmation(BytesView, BytesView) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CipherSuite {
+  kdf_id : Int32
+  aead_id : Int32
+}
+pub fn CipherSuite::equal(Self, Self) -> Bool
+pub fn CipherSuite::hkdf_sha256_aes128() -> Self
+pub fn CipherSuite::hkdf_sha256_chacha() -> Self
+pub fn CipherSuite::not_equal(Self, Self) -> Bool
+pub fn CipherSuite::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EchConfig {
+  config_id : Int32
+  kem_id : Int32
+  public_key : Bytes
+  cipher_suites : Array[CipherSuite]
+  maximum_name_length : Int32
+  public_name : String
+  extensions : Array[@ext.Ext]
+}
+pub fn EchConfig::encode(Self) -> Bytes
+pub fn EchConfig::encode_contents(Self) -> Bytes
+pub fn EchConfig::equal(Self, Self) -> Bool
+pub fn EchConfig::not_equal(Self, Self) -> Bool
+pub fn EchConfig::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EchPayload {
+  suite : CipherSuite
+  config_id : Int32
+  enc : Bytes
+  payload : Bytes
+}
+pub fn EchPayload::encode_outer(Self) -> Bytes
+pub fn EchPayload::equal(Self, Self) -> Bool
+pub fn EchPayload::not_equal(Self, Self) -> Bool
+pub fn EchPayload::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ServerKey {
+  config : EchConfig
+  secret_key : Bytes
+}
+pub fn ServerKey::equal(Self, Self) -> Bool
+pub fn ServerKey::not_equal(Self, Self) -> Bool
+pub fn ServerKey::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

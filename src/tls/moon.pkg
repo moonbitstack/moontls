@@ -5,6 +5,7 @@
 // no entropy of its own.
 import {
   "moonbitstack/moontls/alert",
+  "moonbitstack/moontls/ech",
   "moonbitstack/moontls/ext",
   "moonbitstack/moontls/hs",
   "moonbitstack/moontls/keys",
@@ -32,12 +33,15 @@ import {
   "moonbitstack/moonzip/zlib",
   "moonbitstack/moonzip/brotli",
   "moonbitstack/moonzip/zstd",
+  "moonbitstack/moonknob",
   "moonbitlang/core/cmp",
+  "moonbitlang/core/encoding/utf8",
 }
 
 import {
   "moonbitstack/moontls/tls",
   "moonbitstack/moontls/alert",
+  "moonbitstack/moontls/ech",
   "moonbitstack/moontls/ext",
   "moonbitstack/moontls/msg",
   "moonbitstack/moontls/record",
@@ -50,4 +54,5 @@ import {
   "moonbitstack/moonbase/base16",
   "moonbitlang/core/encoding/utf8",
   "moonbitstack/moonzip/zlib",
+  "moonbitstack/moonward",
 } for "test"

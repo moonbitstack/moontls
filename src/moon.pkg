@@ -1,0 +1,13 @@
+// Root facade package re-exporting core TLS, Alert, Record, and ECH entry points.
+import {
+  "moonbitstack/moontls/alert",
+  "moonbitstack/moontls/ech",
+  "moonbitstack/moontls/record",
+  "moonbitstack/moontls/tls",
+}
+
+import {
+  "moonbitstack/moontls",
+  "moonbitstack/moontls/alert",
+  "moonbitstack/moontls/tls",
+} for "test"

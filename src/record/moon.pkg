@@ -28,6 +28,7 @@ import {
   "moonbitstack/mooncrypt/hash/sha1",
   "moonbitstack/mooncrypt/mac/hmac",
   "moonbitstack/mooncrypt/spec",
+  "moonbitstack/moonvar/slice",
 }
 
 import {
@@ -35,4 +36,5 @@ import {
   "moonbitstack/moontls/alert",
   "moonbitstack/moontls/wire",
   "moonbitstack/moonbase/base16",
+  "moonbitstack/moonvar/slice",
 } for "test"

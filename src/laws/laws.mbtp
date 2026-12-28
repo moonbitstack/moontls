@@ -1,3 +1,15 @@
 predicate valid_record_limit(n : Int) {
   n >= 64 && n <= 16384
 }
+
+predicate valid_window_index(idx : Int, size : Int) {
+  idx >= 0 && idx < size
+}
+
+predicate valid_encrypted_size(total : Int) {
+  total >= 1 && total <= 16640
+}
+
+predicate valid_phase(phase : Int) {
+  phase >= 0 && phase <= 6
+}

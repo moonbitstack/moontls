@@ -25,7 +25,7 @@ fn schemes(key : @x509.PrivateKey, rsa~ : RsaKind = Rsae) -> Array[Int32] {
     Ed25519(_) => [@ext.ed25519]
     MlDsa(k) => [mldsa_scheme(k.kind())]
     // TLS 1.3 has no DSA scheme (§4.2.3), and a Diffie-Hellman key signs nothing.
-    Dsa(_) | Dh(..) => []
+    Dsa(_) | Dh(..) | Ed448(_) | X25519(_) | MlKem(_) => []
   }
 }
 
@@ -209,7 +209,8 @@ fn sign(
     Ec(k) => ecdsa_der(k.sign(content[:]))
     Ed25519(k) => k.sign(content[:])
     MlDsa(k) => k.sign(content[:])
-    Dsa(_) | Dh(..) => raise @alert.fatal(InternalError)
+    Dsa(_) | Dh(..) | Ed448(_) | X25519(_) | MlKem(_) =>
+      raise @alert.fatal(InternalError)
     Rsa(k) => {
       if pkcs1_digest(scheme) is Some(d) {
         return k.with_scheme(digest=d, scheme=Pkcs1).sign(content[:])
@@ -244,20 +245,20 @@ fn fits(key : @x509.Key, scheme : Int32, rsa~ : RsaKind = Rsae) -> Bool {
       }
     Ed25519(_) => scheme == @ext.ed25519
     MlDsa(k) => scheme == mldsa_scheme(k.kind())
-    Dsa(_) | Dh(..) => false
+    Dsa(_) | Dh(..) | Ed448(_) | X25519(_) | MlKem(_) => false
     Rsa(_) => rsa.digest(scheme) is Some(_)
   }
 }
 
 ///|
-/// Whether `sig` over `content` verifies under the leaf certificate's key with `scheme`.
-fn verified(
-  leaf : @x509.Cert,
+/// Whether `sig` over `content` verifies under `spki` with `scheme`.
+fn verified_spki(
+  spki : @x509.Spki,
   scheme : Int32,
   content : Bytes,
   sig : Bytes,
 ) -> Bool {
-  let key = leaf.spki.key() catch { _ => return false }
+  let key = spki.key() catch { _ => return false }
   match key {
     Ec(k) => {
       let curve : @curve.Curve? = match scheme {
@@ -275,16 +276,25 @@ fn verified(
     }
     Ed25519(k) => scheme == @ext.ed25519 && k.verify(content[:], sig[:])
     MlDsa(k) => scheme == mldsa_scheme(k.kind()) && k.verify(content[:], sig[:])
-    Dsa(_) | Dh(..) => false
+    Dsa(_) | Dh(..) | Ed448(_) | X25519(_) | MlKem(_) => false
     Rsa(k) => {
-      guard RsaKind::of(leaf.spki).digest(scheme) is Some(d) else {
-        return false
-      }
+      guard RsaKind::of(spki).digest(scheme) is Some(d) else { return false }
       k
       .with_scheme(digest=d, scheme=Pss(salt=Exact(pss_salt(d))))
       .verify(content[:], sig[:])
     }
   }
+}
+
+///|
+/// Whether `sig` over `content` verifies under the leaf certificate's key with `scheme`.
+fn verified(
+  leaf : @x509.Cert,
+  scheme : Int32,
+  content : Bytes,
+  sig : Bytes,
+) -> Bool {
+  verified_spki(leaf.spki, scheme, content, sig)
 }
 
 ///|

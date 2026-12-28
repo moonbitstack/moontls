@@ -82,6 +82,7 @@ fn Conn::resume_client12(
   self.suite12 = Some(suite)
   self.server_random = sh.random
   self.master = self.psk12
+  self.log_secret(label_client_random, self.master[:])
   self.begin_transcript(None)
   self.record_sent(self.first_hello[:])
   self.record(raw[:])
@@ -116,6 +117,7 @@ fn Conn::resume_server12(
   // knows the handshake was abbreviated rather than a new one that happens to agree.
   self.session = hello.session_id
   self.master = session.secret
+  self.log_secret(label_client_random, self.master[:])
   self.resumed = true
   self.begin_transcript(None)
   self.record(raw[:])

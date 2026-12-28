@@ -2,11 +2,19 @@
 package "moonbitstack/moontls/laws"
 
 // Values
+pub fn advance_phase(Int32, Int32) -> Int32
+
 pub fn clamp_record_limit(Int32) -> Int32
 
 pub fn remaining_fragment_bytes(Int32, Int32) -> Int32
 
+pub fn ticket_age_in_window(Int32, Int32, Int32, Int32) -> Bool
+
+pub fn tls13_encrypted_size(Int32, Int32, Int32) -> Int32
+
 pub fn valid_tls_minor(Int32) -> Bool
+
+pub fn window_bit_index(Int32, Int32) -> Int32
 
 // Errors
 

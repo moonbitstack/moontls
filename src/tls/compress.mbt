@@ -17,6 +17,22 @@ fn pack(algorithm : Int32, body : BytesView) -> Bytes? {
 }
 
 ///|
+/// Upper bound on an uncompressed Certificate message accepted by [`unpack`]
+/// (RFC 8446 24-bit handshake message ceiling, `0xffffff` bytes).
+pub let max_uncompressed_cert : Int32 = 0xffffff
+
+///|
+/// Resolve a configured certificate decompression limit (`0` uses the RFC
+/// ceiling [`max_uncompressed_cert`]).
+pub fn resolve_cert_limit(configured : Int32) -> Int32 {
+  if configured > 0 {
+    configured
+  } else {
+    max_uncompressed_cert
+  }
+}
+
+///|
 /// `body` unpacked, refusing to grow past the length the message promised: §4 says the
 /// uncompressed length travels in front of the compressed one, and a decompression bomb is a peer
 /// that lies about it.
@@ -28,8 +44,12 @@ fn unpack(
   algorithm : Int32,
   body : BytesView,
   limit : Int32,
+  max_size~ : Int32 = max_uncompressed_cert,
 ) -> Bytes raise @alert.Alert {
-  match algorithm {
+  if limit < 0 || limit > max_size {
+    raise @alert.fatal(RecordOverflow)
+  }
+  let out = match algorithm {
     a if a == @ext.zlib_compression =>
       @zlib.unzlib(body, limit~) catch {
         _ => raise @alert.fatal(BadCertificate)
@@ -44,6 +64,10 @@ fn unpack(
       }
     _ => raise @alert.fatal(IllegalParameter)
   }
+  if out.length() > limit {
+    raise @alert.fatal(BadCertificate)
+  }
+  out
 }
 
 ///|

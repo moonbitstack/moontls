@@ -1,0 +1,73 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moontls"
+
+import {
+  "moonbitstack/moonknob",
+  "moonbitstack/moontls/alert",
+  "moonbitstack/moontls/ech",
+  "moonbitstack/moontls/record",
+  "moonbitstack/moontls/tls",
+}
+
+// Values
+pub let compatible : @tls.Settings
+
+pub let modern : @tls.Settings
+
+pub let pq_strict : @tls.Settings
+
+#callsite(autofill(loc))
+pub fn resolve_settings(preset? : @tls.Profile, config? : @tls.Settings, versions? : Array[@tls.Version], suites? : Array[@record.Suite], groups? : Array[Int32], early? : Bool, compress? : Bool, record_limit? : Int32, wins? : @moonknob.Wins, loc~ : SourceLoc) -> @tls.Settings
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @alert {type Alert}
+
+pub using @tls {type BloomAntiReplay}
+
+pub using @tls {type Client}
+
+pub using @tls {type Conn}
+
+pub using @tls {type Credential}
+
+pub using @tls {type DelegatedCredential}
+
+pub using @ech {type EchConfig}
+
+pub using @ech {type EchPayload}
+
+pub using @tls {type KeyLogFn}
+
+pub using @alert {type Kind}
+
+pub using @alert {type Level}
+
+pub using @tls {type NoopKeyLog}
+
+pub using @tls {type Profile}
+
+pub using @tls {type Server}
+
+pub using @tls {type Sessions}
+
+pub using @tls {type Settings}
+
+pub using @tls {type StrikeRegister}
+
+pub using @record {type Suite}
+
+pub using @tls {type Tickets}
+
+pub using @tls {type Verify}
+
+pub using @tls {type Version}
+
+pub using @tls {trait AntiReplay}
+
+pub using @tls {trait KeyLog}
+
+// Traits
