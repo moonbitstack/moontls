@@ -9,9 +9,9 @@ license = "Apache-2.0"
 description = "The peer programme the interop matrix and tlsfuzzer runs drive."
 
 import {
-  "moonbitstack/moontls@0.12.1",
-  "moonbitstack/mooncred@0.12.0",
-  "moonbitstack/mooncrypt@0.9.0",
+  "moonbitstack/moontls@0.13.0",
+  "moonbitstack/mooncred@0.12.1",
+  "moonbitstack/mooncrypt@0.9.1",
   "moonbitstack/moonbase@0.9.0",
   "moonbitlang/async@0.22.5",
 }
